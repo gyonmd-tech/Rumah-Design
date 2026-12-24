@@ -1,66 +1,110 @@
 <script setup lang="ts">
+import AdminIcon from '~/components/admin/AdminIcon.vue'
+
 const { toasts, dismiss } = useToast()
+
+const icons = { success: 'check-circle', error: 'alert', warning: 'alert', info: 'sparkles' } as const
 </script>
 
 <template>
-  <div
-    class="pointer-events-none fixed bottom-6 right-6 z-50 flex max-w-sm flex-col gap-3 font-sans"
-    aria-live="polite"
-    aria-atomic="true"
-  >
-    <TransitionGroup
-      enter-active-class="transform ease-out duration-300 transition"
-      enter-from-class="translate-y-4 opacity-0 scale-95"
-      enter-to-class="translate-y-0 opacity-100 scale-100"
-      leave-active-class="transition ease-in duration-200"
-      leave-from-class="opacity-100 scale-100"
-      leave-to-class="opacity-0 scale-95"
-    >
-      <div
-        v-for="toast in toasts"
-        :key="toast.id"
-        class="pointer-events-auto flex w-full items-start gap-3.5 rounded-2xl p-4 shadow-xl border backdrop-blur-md transition-all"
-        :class="{
-          'bg-[#0b1020]/95 text-paper border-white/15': toast.type === 'info',
-          'bg-emerald-950/95 text-emerald-100 border-emerald-500/30': toast.type === 'success',
-          'bg-rose-950/95 text-rose-100 border-rose-500/30': toast.type === 'error',
-          'bg-amber-950/95 text-amber-100 border-amber-500/30': toast.type === 'warning',
-        }"
-      >
-        <!-- Indicator Dot -->
-        <div class="mt-1 shrink-0">
-          <span
-            class="block size-2 rounded-full"
-            :class="{
-              'bg-emerald-400': toast.type === 'success',
-              'bg-rose-400': toast.type === 'error',
-              'bg-amber-400': toast.type === 'warning',
-              'bg-signal': toast.type === 'info',
-            }"
-          />
+  <div class="at" aria-live="polite" aria-atomic="false">
+    <TransitionGroup name="at">
+      <div v-for="toast in toasts" :key="toast.id" :class="['at__item', `is-${toast.type}`]" :role="toast.type === 'error' ? 'alert' : 'status'">
+        <AdminIcon :name="icons[toast.type]" size="16" class="at__icon" />
+        <div class="at__text">
+          <p v-if="toast.title" class="at__title">{{ toast.title }}</p>
+          <p class="at__msg">{{ toast.message }}</p>
         </div>
-
-        <!-- Content -->
-        <div class="flex-1 min-w-0">
-          <p v-if="toast.title" class="font-display text-sm font-bold tracking-tight">
-            {{ toast.title }}
-          </p>
-          <p class="mt-0.5 text-xs opacity-90 leading-relaxed font-sans">
-            {{ toast.message }}
-          </p>
-        </div>
-
-        <!-- Dismiss button -->
-        <button
-          type="button"
-          class="shrink-0 font-mono text-[0.65rem] uppercase opacity-60 hover:opacity-100 transition-opacity cursor-pointer p-1"
-          aria-label="Tutup notifikasi"
-          @click="dismiss(toast.id)"
-        >
-          Tutup
+        <button type="button" class="at__close" aria-label="Tutup notifikasi" @click="dismiss(toast.id)">
+          <AdminIcon name="close" size="14" />
         </button>
-
       </div>
     </TransitionGroup>
   </div>
 </template>
+
+<style scoped>
+.at {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  width: min(24rem, calc(100vw - 2rem));
+  pointer-events: none;
+}
+
+.at__item {
+  --ic: var(--a-accent);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.8rem 0.6rem 0.8rem 0.9rem;
+  border: 1px solid var(--a-border-strong);
+  border-radius: 0.9rem;
+  background: var(--a-surface);
+  box-shadow: 0 18px 40px -16px rgb(0 0 0 / 0.45);
+  pointer-events: auto;
+}
+
+.at__item.is-success { --ic: var(--a-cyan); }
+.at__item.is-error { --ic: var(--a-rose); }
+.at__item.is-warning { --ic: var(--a-amber); }
+
+.at__icon {
+  flex: none;
+  margin-top: 0.1rem;
+  color: var(--ic);
+}
+
+.at__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.at__title {
+  margin: 0 0 0.1rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--a-text);
+}
+
+.at__msg {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--a-text-2);
+}
+
+.at__close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--a-muted);
+  cursor: pointer;
+}
+
+.at__close:hover {
+  background: var(--a-surface-2);
+  color: var(--a-text);
+}
+
+.at-enter-active,
+.at-leave-active {
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.at-enter-from,
+.at-leave-to {
+  opacity: 0;
+  transform: translateY(8px);
+}
+</style>

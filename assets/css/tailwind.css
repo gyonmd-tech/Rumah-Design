@@ -64,6 +64,32 @@
   --color-mono-line-strong: rgba(22, 21, 19, 0.16);
 }
 
+/* Admin studio theme tokens (values live in assets/css/admin.css, ADR-010). */
+@theme inline {
+  --color-a-bg: var(--a-bg);
+  --color-a-surface: var(--a-surface);
+  --color-a-surface-2: var(--a-surface-2);
+  --color-a-border: var(--a-border);
+  --color-a-border-strong: var(--a-border-strong);
+  --color-a-text: var(--a-text);
+  --color-a-text-2: var(--a-text-2);
+  --color-a-muted: var(--a-muted);
+  --color-a-accent: var(--a-accent);
+  --color-a-accent-text: var(--a-accent-text);
+  --color-a-accent-soft: var(--a-accent-soft);
+  --color-a-on-accent: var(--a-on-accent);
+  --color-a-cyan: var(--a-cyan);
+  --color-a-cyan-text: var(--a-cyan-text);
+  --color-a-cyan-soft: var(--a-cyan-soft);
+  --color-a-amber: var(--a-amber);
+  --color-a-amber-text: var(--a-amber-text);
+  --color-a-amber-soft: var(--a-amber-soft);
+  --color-a-rose: var(--a-rose);
+  --color-a-rose-text: var(--a-rose-text);
+  --color-a-rose-soft: var(--a-rose-soft);
+  --font-a-serif: "Instrument Serif", "Times New Roman", serif;
+}
+
 :root {
   --color-void: #0b1020;
   --color-paper: #f5f2ea;

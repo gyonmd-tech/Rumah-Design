@@ -33,7 +33,7 @@ export default defineNuxtConfig({
     '@nuxt/fonts',
   ],
   // Public fonts are downloaded at build time and served from /_fonts (ADR-004).
-  // Studio fonts stay managed by composables/useAdminFonts.ts and the local ARQINO face.
+  // The admin studio uses the same self-hosted families (ADR-010).
   fonts: {
     defaults: { subsets: ['latin', 'latin-ext'] },
     families: [

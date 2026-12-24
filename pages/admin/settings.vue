@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { DEFAULT_SITE_SETTINGS, mergeSiteSettings } from '~/utils/site-settings'
 import AdminIcon from '~/components/admin/AdminIcon.vue'
+import ABadge from '~/components/admin/ui/ABadge.vue'
 import type { Database } from '~/types/database.types'
 import { isValidHttpsUrl } from '~/utils/project'
 
 definePageMeta({ middleware: 'admin', layout: 'admin' })
-useSeoMeta({ title: 'Pengaturan Platform — Studio Admin Hygione Darriyan', robots: 'noindex, nofollow' })
+useSeoMeta({ title: 'Pengaturan — Studio Hygione Darriyan', robots: 'noindex, nofollow' })
 
 const client = useSupabaseClient<Database>()
 const user = useSupabaseUser()
@@ -97,8 +98,8 @@ async function saveSettings(tab: 'general' | 'seo' | 'socials') {
       .upsert({ key: tab, value: payload, updated_at: new Date().toISOString() })
 
     if (error) throw error
-    const labels = { general: 'Identitas Situs', seo: 'SEO Global', socials: 'Tautan Sosial' }
-    success(`Pengaturan ${labels[tab]} berhasil disimpan.`)
+    const labels = { general: 'Identitas', seo: 'SEO global', socials: 'Tautan sosial' }
+    success(`${labels[tab]} berhasil disimpan.`)
     await refresh()
   }
   catch (err) {
@@ -119,12 +120,12 @@ async function testDatabaseConnection() {
     if (error) throw error
     dbStatus.value = 'online'
     dbLatency.value = Math.round(end - start)
-    info(`Supabase Postgres Terhubung (${dbLatency.value}ms)`)
+    info(`Supabase terhubung (${dbLatency.value} ms)`)
   }
   catch {
     dbStatus.value = 'error'
     dbLatency.value = null
-    toastError('Gagal terhubung ke Supabase Database.')
+    toastError('Gagal terhubung ke database Supabase.')
   }
   finally {
     testingConnection.value = false
@@ -132,365 +133,316 @@ async function testDatabaseConnection() {
 }
 
 const tabs = [
-  { id: 'general', label: 'Situs & Identitas', icon: 'projects' },
-  { id: 'seo', label: 'SEO & Metadata', icon: 'seo' },
-  { id: 'socials', label: 'Ekosistem Sosial', icon: 'external' },
-  { id: 'system', label: 'Diagnostik Sistem', icon: 'database' },
+  { id: 'general', label: 'Identitas', icon: 'projects' },
+  { id: 'seo', label: 'SEO global', icon: 'seo' },
+  { id: 'socials', label: 'Tautan sosial', icon: 'globe' },
+  { id: 'system', label: 'Sistem', icon: 'database' },
 ] as const
+
+const socialFields = [
+  { key: 'github', label: 'GitHub' },
+  { key: 'linkedin', label: 'LinkedIn' },
+  { key: 'dribbble', label: 'Dribbble' },
+  { key: 'twitter', label: 'X / Twitter' },
+  { key: 'instagram', label: 'Instagram' },
+  { key: 'medium', label: 'Medium' },
+] as const satisfies readonly { key: keyof typeof socialsForm, label: string }[]
+
+const shortUserId = computed(() => {
+  const id = user.value?.id
+  return id ? `${id.slice(0, 8)}…${id.slice(-6)}` : '—'
+})
 </script>
 
 <template>
-  <div class="max-w-5xl mx-auto space-y-8">
-    <!-- Page Header -->
-    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-5 border-b border-ink/10 pb-6">
+  <div class="a-page a-page--narrow">
+    <header class="a-page-head">
       <div>
-        <div class="inline-flex items-center gap-2 rounded-full bg-ink/5 border border-ink/10 px-3 py-1 font-mono text-[0.68rem] font-bold text-mute uppercase tracking-widest">
-          <AdminIcon name="settings" size="12" />
-          <span>Konfigurasi & Sistem</span>
-        </div>
-        <h1 class="mt-2.5 font-display text-3xl sm:text-4xl font-bold text-ink tracking-tight">
-          Pengaturan Platform
-        </h1>
-        <p class="mt-1 font-sans text-xs sm:text-sm text-mute">
-          Sesuaikan profil pribadi, konfigurasi SEO bawaan, tautan sosial, dan kesehatan sistem.
-        </p>
+        <p class="a-eyebrow">Konfigurasi</p>
+        <h1 class="a-title"><em>Pengaturan</em> situs</h1>
+        <p class="a-lede">Identitas yang tampil di situs publik, metadata SEO bawaan, tautan sosial, dan status sistem.</p>
       </div>
-    </div>
+    </header>
 
-    <!-- Tab Navigation -->
-    <div class="overflow-x-auto no-scrollbar rounded-2xl bg-white/80 p-1.5 border border-ink/10 shadow-2xs font-mono text-xs font-semibold">
-      <div class="flex items-center gap-1.5 min-w-max sm:min-w-0 sm:flex-wrap">
+    <div class="a-card st__card">
+      <div class="a-tabs st__tabs" role="tablist" aria-label="Bagian pengaturan">
         <button
           v-for="tab in tabs"
+          :id="`st-tab-${tab.id}`"
           :key="tab.id"
           type="button"
-          class="snap-start cursor-pointer rounded-xl px-4 py-2 transition-all whitespace-nowrap flex items-center gap-2"
-          :class="activeTab === tab.id ? 'bg-ink text-paper shadow-2xs' : 'text-mute hover:text-ink'"
+          role="tab"
+          :aria-selected="activeTab === tab.id"
+          :aria-controls="`st-panel-${tab.id}`"
           @click="activeTab = tab.id"
         >
-          <AdminIcon :name="tab.icon" size="13" />
+          <AdminIcon :name="tab.icon" size="15" />
           <span>{{ tab.label }}</span>
         </button>
       </div>
-    </div>
 
-    <!-- ============================= -->
-    <!-- TAB 1: SITUS & IDENTITAS       -->
-    <!-- ============================= -->
-    <div v-show="activeTab === 'general'" class="rounded-2xl bg-white/95 border border-ink/10 shadow-2xs">
-      <div class="px-6 sm:px-8 py-6 border-b border-ink/10">
-        <h2 class="font-display text-xl font-bold text-ink">Identitas & Profil Pribadi</h2>
-        <p class="text-xs text-mute font-sans mt-0.5">Nama situs, tagline, bio singkat, dan kontak utama.</p>
-      </div>
-
-      <form class="p-6 sm:p-8 space-y-5" @submit.prevent="saveSettings('general')">
-        <div class="space-y-2">
-          <label for="s-site-name" class="font-mono text-xs font-bold text-ink uppercase tracking-wider block">
-            Nama Situs
-          </label>
-          <input
-            id="s-site-name"
-            v-model="generalForm.site_name"
-            type="text"
-            class="field font-display font-bold text-base !rounded-xl"
-            placeholder="Hygione Darriyan"
-          >
+      <!-- Identitas -->
+      <form v-show="activeTab === 'general'" id="st-panel-general" role="tabpanel" aria-labelledby="st-tab-general" class="a-section" @submit.prevent="saveSettings('general')">
+        <div class="a-grid">
+          <div class="a-field">
+            <div class="a-field__top">
+              <label for="s-site-name" class="a-label">Nama situs</label>
+              <span class="a-count" :class="{ 'is-over': generalForm.site_name.length > 80 }">{{ generalForm.site_name.length }}/80</span>
+            </div>
+            <input id="s-site-name" v-model="generalForm.site_name" type="text" class="a-input a-input--lg" placeholder="Hygione Darriyan">
+          </div>
+          <div class="a-field">
+            <div class="a-field__top">
+              <label for="s-tagline" class="a-label">Tagline</label>
+              <span class="a-count" :class="{ 'is-over': generalForm.tagline.length > 160 }">{{ generalForm.tagline.length }}/160</span>
+            </div>
+            <input id="s-tagline" v-model="generalForm.tagline" type="text" class="a-input" placeholder="UI/UX designer & frontend developer">
+          </div>
+          <div class="a-field">
+            <div class="a-field__top">
+              <label for="s-bio" class="a-label">Bio singkat</label>
+              <span class="a-count" :class="{ 'is-over': generalForm.bio.length > 1000 }">{{ generalForm.bio.length }}/1000</span>
+            </div>
+            <textarea id="s-bio" v-model="generalForm.bio" rows="4" class="a-input" placeholder="Ceritakan singkat siapa Anda dan apa yang Anda kerjakan." />
+          </div>
+          <div class="a-field">
+            <label for="s-email" class="a-label">Email kontak publik</label>
+            <input id="s-email" v-model="generalForm.contact_email" type="email" class="a-input" placeholder="nama@domain.com" aria-describedby="s-email-hint">
+            <p id="s-email-hint" class="a-hint">Dipakai tombol Hubungi dan formulir brief di situs publik.</p>
+          </div>
         </div>
-
-        <div class="space-y-2">
-          <label for="s-tagline" class="font-mono text-xs font-bold text-ink uppercase tracking-wider block">
-            Tagline
-          </label>
-          <input
-            id="s-tagline"
-            v-model="generalForm.tagline"
-            type="text"
-            class="field font-sans !rounded-xl"
-            placeholder="Showcase karya frontend & narasi proses desain"
-          >
-        </div>
-
-        <div class="space-y-2">
-          <label for="s-bio" class="font-mono text-xs font-bold text-ink uppercase tracking-wider block">
-            Bio / Deskripsi Singkat
-          </label>
-          <textarea
-            id="s-bio"
-            v-model="generalForm.bio"
-            rows="3"
-            class="field font-sans leading-relaxed !rounded-xl"
-            placeholder="Deskripsi singkat diri Anda..."
-          />
-        </div>
-
-        <div class="space-y-2">
-          <label for="s-email" class="font-mono text-xs font-bold text-ink uppercase tracking-wider block">
-            Email Kontak Publik
-          </label>
-          <input
-            id="s-email"
-            v-model="generalForm.contact_email"
-            type="email"
-            class="field font-mono !rounded-xl"
-            placeholder="hello@studio.dev"
-          >
-        </div>
-
-        <div class="flex justify-end pt-2">
-          <button
-            type="submit"
-            class="inline-flex items-center gap-2 rounded-xl bg-signal text-ink hover:bg-signal/90 px-5 py-2 font-mono text-xs font-bold uppercase tracking-wider shadow-sm shadow-signal/20 transition-all cursor-pointer disabled:opacity-50"
-            :disabled="busy"
-          >
-            <AdminIcon :name="busy ? 'refresh' : 'check'" size="13" :class="busy ? 'animate-spin' : ''" />
-            <span>{{ busy ? 'Menyimpan...' : 'Simpan Identitas' }}</span>
+        <div class="st__foot">
+          <button type="submit" class="a-btn a-btn--primary" :disabled="busy">
+            <AdminIcon :name="busy ? 'refresh' : 'check'" size="15" :class="busy ? 'a-spin' : ''" />
+            <span>{{ busy ? 'Menyimpan…' : 'Simpan identitas' }}</span>
           </button>
         </div>
       </form>
-    </div>
 
-    <!-- ============================= -->
-    <!-- TAB 2: SEO & METADATA          -->
-    <!-- ============================= -->
-    <div v-show="activeTab === 'seo'" class="rounded-2xl bg-white/95 border border-ink/10 shadow-2xs">
-      <div class="px-6 sm:px-8 py-6 border-b border-ink/10">
-        <h2 class="font-display text-xl font-bold text-ink">SEO Global & Konfigurasi Indexing</h2>
-        <p class="text-xs text-mute font-sans mt-0.5">Default meta title, deskripsi, OG Image, dan kontrol indeks mesin pencari.</p>
-      </div>
-
-      <form class="p-6 sm:p-8 space-y-5" @submit.prevent="saveSettings('seo')">
-        <div class="space-y-2">
-          <div class="flex items-center justify-between">
-            <label for="s-def-title" class="font-mono text-xs font-bold text-ink uppercase tracking-wider">
-              Default SEO Title
-            </label>
-            <span class="font-mono text-[0.7rem]" :class="seoForm.default_title.length > 60 ? 'text-amber-600 font-bold' : 'text-mute'">
-              {{ seoForm.default_title.length }} / 60
-            </span>
-          </div>
-          <input
-            id="s-def-title"
-            v-model="seoForm.default_title"
-            type="text"
-            class="field font-sans !rounded-xl"
-          >
-        </div>
-
-        <div class="space-y-2">
-          <div class="flex items-center justify-between">
-            <label for="s-def-desc" class="font-mono text-xs font-bold text-ink uppercase tracking-wider">
-              Default Meta Description
-            </label>
-            <span class="font-mono text-[0.7rem]" :class="seoForm.default_description.length > 160 ? 'text-amber-600 font-bold' : 'text-mute'">
-              {{ seoForm.default_description.length }} / 160
-            </span>
-          </div>
-          <textarea
-            id="s-def-desc"
-            v-model="seoForm.default_description"
-            rows="3"
-            class="field font-sans leading-relaxed !rounded-xl"
-          />
-        </div>
-
-        <div class="space-y-2">
-          <label for="s-og-image" class="font-mono text-xs font-bold text-ink uppercase tracking-wider block">
-            Default OG Image URL (1200×630)
-          </label>
-          <input
-            id="s-og-image"
-            v-model="seoForm.default_og_image"
-            type="url"
-            class="field font-mono text-xs !rounded-xl"
-            placeholder="https://..."
-          >
-        </div>
-
-        <div class="flex items-center justify-between rounded-xl border border-ink/10 bg-ink/[0.02] px-4 py-3.5">
-          <div>
-            <p class="font-mono text-xs font-bold text-ink">Pengindeksan Mesin Pencari (Robots)</p>
-            <p class="font-sans text-xs text-mute mt-0.5">
-              Aktifkan agar halaman publik terindeks oleh Google, Bing, dan mesin pencari lainnya.
-            </p>
-          </div>
-          <button
-            type="button"
-            class="relative size-11 rounded-xl cursor-pointer transition-all"
-            :class="seoForm.indexing ? 'bg-emerald-500' : 'bg-ink/15'"
-            @click="seoForm.indexing = !seoForm.indexing"
-          >
-            <span
-              class="absolute inset-1 bg-white rounded-lg shadow-sm transition-transform"
-              :class="seoForm.indexing ? 'translate-x-4' : 'translate-x-0'"
-            />
-          </button>
-        </div>
-
-        <div class="flex justify-end pt-2">
-          <button
-            type="submit"
-            class="inline-flex items-center gap-2 rounded-xl bg-signal text-ink hover:bg-signal/90 px-5 py-2 font-mono text-xs font-bold uppercase tracking-wider shadow-sm shadow-signal/20 transition-all cursor-pointer disabled:opacity-50"
-            :disabled="busy"
-          >
-            <AdminIcon :name="busy ? 'refresh' : 'check'" size="13" :class="busy ? 'animate-spin' : ''" />
-            <span>{{ busy ? 'Menyimpan...' : 'Simpan Pengaturan SEO' }}</span>
-          </button>
-        </div>
-      </form>
-    </div>
-
-    <!-- ============================= -->
-    <!-- TAB 3: EKOSISTEM SOSIAL       -->
-    <!-- ============================= -->
-    <div v-show="activeTab === 'socials'" class="rounded-2xl bg-white/95 border border-ink/10 shadow-2xs">
-      <div class="px-6 sm:px-8 py-6 border-b border-ink/10">
-        <h2 class="font-display text-xl font-bold text-ink">Ekosistem Tautan Sosial</h2>
-        <p class="text-xs text-mute font-sans mt-0.5">Profil platform sosial dan repositori yang ditampilkan di halaman publik.</p>
-      </div>
-
-      <form class="p-6 sm:p-8 space-y-4" @submit.prevent="saveSettings('socials')">
-        <div
-          v-for="(field, key) in { github: 'GitHub', linkedin: 'LinkedIn', dribbble: 'Dribbble', twitter: 'X / Twitter', instagram: 'Instagram', medium: 'Medium Blog' }"
-          :key="key"
-          class="space-y-1.5"
-        >
-          <label :for="`s-${key}`" class="font-mono text-xs font-bold text-ink uppercase tracking-wider block">
-            {{ field }}
-          </label>
-          <div class="relative">
-            <AdminIcon name="external" size="13" class="absolute left-3 top-1/2 -translate-y-1/2 text-mute" />
-            <input
-              :id="`s-${key}`"
-              v-model="socialsForm[key as keyof typeof socialsForm]"
-              type="url"
-              class="field font-mono text-xs pl-8 !rounded-xl"
-              :placeholder="`https://${key}.com/username`"
-            >
-          </div>
-        </div>
-
-        <div class="flex justify-end pt-2">
-          <button
-            type="submit"
-            class="inline-flex items-center gap-2 rounded-xl bg-signal text-ink hover:bg-signal/90 px-5 py-2 font-mono text-xs font-bold uppercase tracking-wider shadow-sm shadow-signal/20 transition-all cursor-pointer disabled:opacity-50"
-            :disabled="busy"
-          >
-            <AdminIcon :name="busy ? 'refresh' : 'check'" size="13" :class="busy ? 'animate-spin' : ''" />
-            <span>{{ busy ? 'Menyimpan...' : 'Simpan Tautan Sosial' }}</span>
-          </button>
-        </div>
-      </form>
-    </div>
-
-    <!-- ============================= -->
-    <!-- TAB 4: DIAGNOSTIK SISTEM      -->
-    <!-- ============================= -->
-    <div v-show="activeTab === 'system'" class="space-y-4">
-      <!-- Session Info -->
-      <div class="rounded-2xl bg-white/95 border border-ink/10 shadow-2xs">
-        <div class="px-6 sm:px-8 py-6 border-b border-ink/10">
-          <h2 class="font-display text-xl font-bold text-ink">Sesi & Akun Admin</h2>
-          <p class="text-xs text-mute font-sans mt-0.5">Informasi sesi aktif Supabase Auth dan status akun.</p>
-        </div>
-
-        <div class="p-6 sm:p-8 space-y-4">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="rounded-xl border border-ink/10 bg-ink/[0.02] p-4 space-y-1">
-              <span class="font-mono text-[0.68rem] text-mute uppercase font-bold tracking-wider block">Email Admin</span>
-              <p class="font-mono text-sm text-ink font-bold truncate">{{ user?.email || '—' }}</p>
+      <!-- SEO global -->
+      <form v-show="activeTab === 'seo'" id="st-panel-seo" role="tabpanel" aria-labelledby="st-tab-seo" class="a-section" @submit.prevent="saveSettings('seo')">
+        <div class="a-grid">
+          <div class="a-field">
+            <div class="a-field__top">
+              <label for="s-def-title" class="a-label">Judul SEO bawaan</label>
+              <span class="a-count" :class="{ 'is-over': seoForm.default_title.length > 60 }">{{ seoForm.default_title.length }}/60</span>
             </div>
-            <div class="rounded-xl border border-ink/10 bg-ink/[0.02] p-4 space-y-1">
-              <span class="font-mono text-[0.68rem] text-mute uppercase font-bold tracking-wider block">User ID (UUID)</span>
-              <p class="font-mono text-xs text-ink truncate" :title="user?.id">{{ user?.id?.slice(0, 8) }}...{{ user?.id?.slice(-6) }}</p>
-            </div>
-            <div class="rounded-xl border border-ink/10 bg-ink/[0.02] p-4 space-y-1">
-              <span class="font-mono text-[0.68rem] text-mute uppercase font-bold tracking-wider block">Provider Auth</span>
-              <p class="font-mono text-xs text-ink">{{ user?.app_metadata?.provider || 'email' }}</p>
-            </div>
-            <div class="rounded-xl border border-ink/10 bg-ink/[0.02] p-4 space-y-1">
-              <span class="font-mono text-[0.68rem] text-mute uppercase font-bold tracking-wider block">Konfirmasi Email</span>
-              <p class="font-mono text-xs" :class="user?.email_confirmed_at ? 'text-emerald-600 font-bold' : 'text-amber-600'">
-                {{ user?.email_confirmed_at ? 'Terverifikasi' : 'Belum terverifikasi' }}
-              </p>
-            </div>
+            <input id="s-def-title" v-model="seoForm.default_title" type="text" class="a-input">
           </div>
-        </div>
-      </div>
-
-      <!-- Supabase Connection Test -->
-      <div class="rounded-2xl bg-white/95 border border-ink/10 shadow-2xs">
-        <div class="px-6 sm:px-8 py-6 border-b border-ink/10">
-          <h2 class="font-display text-xl font-bold text-ink">Diagnostik Koneksi Database</h2>
-          <p class="text-xs text-mute font-sans mt-0.5">Uji latensi dan status koneksi ke Supabase Postgres secara real-time.</p>
-        </div>
-
-        <div class="p-6 sm:p-8 space-y-5">
-          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-xl border border-ink/10 bg-ink/[0.02] p-5">
-            <div class="flex items-center gap-3.5">
-              <div
-                class="size-10 rounded-xl border flex items-center justify-center transition-colors"
-                :class="{
-                  'bg-emerald-50 border-emerald-200 text-emerald-600': dbStatus === 'online',
-                  'bg-rose-50 border-rose-200 text-signal': dbStatus === 'error',
-                  'bg-ink/5 border-ink/10 text-mute': dbStatus === 'idle',
-                }"
-              >
-                <AdminIcon name="database" size="16" />
-              </div>
-              <div>
-                <p class="font-mono text-xs font-bold text-ink uppercase tracking-wider">Supabase Postgres</p>
-                <div class="flex items-center gap-2 mt-0.5">
-                  <span
-                    class="size-1.5 rounded-full"
-                    :class="{
-                      'bg-emerald-500 animate-pulse': dbStatus === 'online',
-                      'bg-signal': dbStatus === 'error',
-                      'bg-mute': dbStatus === 'idle',
-                    }"
-                  />
-                  <p class="font-mono text-[0.72rem]" :class="dbStatus === 'online' ? 'text-emerald-700' : dbStatus === 'error' ? 'text-signal' : 'text-mute'">
-                    <template v-if="dbStatus === 'online'">
-                      Online — Latensi {{ dbLatency }}ms
-                    </template>
-                    <template v-else-if="dbStatus === 'error'">
-                      Koneksi gagal — Periksa environment variable SUPABASE_URL
-                    </template>
-                    <template v-else>
-                      Belum diuji
-                    </template>
-                  </p>
-                </div>
-              </div>
+          <div class="a-field">
+            <div class="a-field__top">
+              <label for="s-def-desc" class="a-label">Deskripsi SEO bawaan</label>
+              <span class="a-count" :class="{ 'is-over': seoForm.default_description.length > 160 }">{{ seoForm.default_description.length }}/160</span>
             </div>
-
+            <textarea id="s-def-desc" v-model="seoForm.default_description" rows="3" class="a-input" />
+          </div>
+          <div class="a-field">
+            <label for="s-og-image" class="a-label">Gambar Open Graph bawaan</label>
+            <input id="s-og-image" v-model="seoForm.default_og_image" type="url" class="a-input a-input--mono" placeholder="https://…/og.png" aria-describedby="s-og-hint">
+            <p id="s-og-hint" class="a-hint">1200 × 630 piksel, HTTPS. Dipakai saat halaman tidak punya gambar sendiri.</p>
+          </div>
+          <div class="a-panel st__toggle">
+            <div>
+              <p id="s-indexing-label" class="a-label">Izinkan mesin pencari mengindeks situs</p>
+              <p class="a-hint">Matikan hanya untuk sementara, misalnya saat situs sedang dirombak.</p>
+            </div>
             <button
               type="button"
-              class="inline-flex items-center gap-2 rounded-xl bg-ink text-paper hover:bg-ink/80 px-4 py-2.5 font-mono text-xs font-bold uppercase tracking-wider transition-all cursor-pointer disabled:opacity-50 whitespace-nowrap"
-              :disabled="testingConnection"
-              @click="testDatabaseConnection"
-            >
-              <AdminIcon :name="testingConnection ? 'refresh' : 'database'" size="13" :class="testingConnection ? 'animate-spin' : ''" />
-              <span>{{ testingConnection ? 'Mengukur...' : 'Uji Koneksi' }}</span>
-            </button>
+              role="switch"
+              class="a-switch"
+              :aria-checked="seoForm.indexing"
+              aria-labelledby="s-indexing-label"
+              @click="seoForm.indexing = !seoForm.indexing"
+            />
           </div>
-
-          <!-- System Info -->
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 font-mono text-xs">
-            <div class="rounded-xl border border-ink/10 bg-ink/[0.02] p-3.5 space-y-1">
-              <span class="text-[0.65rem] text-mute uppercase font-bold tracking-wider block">Framework</span>
-              <p class="text-ink font-semibold">Nuxt 3 (SSR)</p>
-            </div>
-            <div class="rounded-xl border border-ink/10 bg-ink/[0.02] p-3.5 space-y-1">
-              <span class="text-[0.65rem] text-mute uppercase font-bold tracking-wider block">Backend</span>
-              <p class="text-ink font-semibold">Supabase (Postgres)</p>
-            </div>
-            <div class="rounded-xl border border-ink/10 bg-ink/[0.02] p-3.5 space-y-1">
-              <span class="text-[0.65rem] text-mute uppercase font-bold tracking-wider block">Deployment</span>
-              <p class="text-ink font-semibold">Vercel Edge</p>
-            </div>
+          <div v-if="!seoForm.indexing" class="a-alert a-alert--warning">
+            <AdminIcon name="alert" size="16" />
+            <p>Setelah disimpan, halaman publik akan meminta mesin pencari untuk tidak mengindeksnya.</p>
           </div>
         </div>
+        <div class="st__foot">
+          <button type="submit" class="a-btn a-btn--primary" :disabled="busy">
+            <AdminIcon :name="busy ? 'refresh' : 'check'" size="15" :class="busy ? 'a-spin' : ''" />
+            <span>{{ busy ? 'Menyimpan…' : 'Simpan SEO global' }}</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Tautan sosial -->
+      <form v-show="activeTab === 'socials'" id="st-panel-socials" role="tabpanel" aria-labelledby="st-tab-socials" class="a-section" @submit.prevent="saveSettings('socials')">
+        <p class="a-hint st__intro">Kosongkan yang tidak dipakai. Semua tautan harus HTTPS.</p>
+        <div class="a-grid a-grid--2">
+          <div v-for="field in socialFields" :key="field.key" class="a-field">
+            <label :for="`s-${field.key}`" class="a-label">{{ field.label }}</label>
+            <input
+              :id="`s-${field.key}`"
+              v-model="socialsForm[field.key]"
+              type="url"
+              class="a-input a-input--mono"
+              :placeholder="`https://${field.key}.com/username`"
+            >
+          </div>
+        </div>
+        <div class="st__foot">
+          <button type="submit" class="a-btn a-btn--primary" :disabled="busy">
+            <AdminIcon :name="busy ? 'refresh' : 'check'" size="15" :class="busy ? 'a-spin' : ''" />
+            <span>{{ busy ? 'Menyimpan…' : 'Simpan tautan' }}</span>
+          </button>
+        </div>
+      </form>
+
+      <!-- Sistem -->
+      <div v-show="activeTab === 'system'" id="st-panel-system" role="tabpanel" aria-labelledby="st-tab-system" class="a-section">
+        <h2 class="a-section__title">Sesi admin</h2>
+        <dl class="st__kv">
+          <div class="a-kv">
+            <dt>Email</dt>
+            <dd>{{ user?.email || '—' }}</dd>
+          </div>
+          <div class="a-kv">
+            <dt>User ID</dt>
+            <dd class="a-mono" :title="user?.id">{{ shortUserId }}</dd>
+          </div>
+          <div class="a-kv">
+            <dt>Metode masuk</dt>
+            <dd>{{ user?.app_metadata?.provider || 'email' }}</dd>
+          </div>
+          <div class="a-kv">
+            <dt>Email terverifikasi</dt>
+            <dd>
+              <ABadge :tone="user?.email_confirmed_at ? 'success' : 'warning'">{{ user?.email_confirmed_at ? 'Ya' : 'Belum' }}</ABadge>
+            </dd>
+          </div>
+        </dl>
+
+        <hr class="a-divider">
+
+        <h2 class="a-section__title">Koneksi database</h2>
+        <div class="a-panel st__db">
+          <span :class="['st__db-icon', `is-${dbStatus}`]"><AdminIcon name="database" size="17" /></span>
+          <div class="st__db-text">
+            <p class="a-label">Supabase Postgres</p>
+            <p class="a-hint" role="status">
+              <template v-if="dbStatus === 'online'">Terhubung · {{ dbLatency }} ms</template>
+              <template v-else-if="dbStatus === 'error'">Gagal terhubung — periksa SUPABASE_URL dan SUPABASE_KEY.</template>
+              <template v-else>Belum diuji di sesi ini.</template>
+            </p>
+          </div>
+          <button type="button" class="a-btn a-btn--ghost a-btn--sm" :disabled="testingConnection" @click="testDatabaseConnection">
+            <AdminIcon name="refresh" size="14" :class="testingConnection ? 'a-spin' : ''" />
+            <span>{{ testingConnection ? 'Mengukur…' : 'Uji koneksi' }}</span>
+          </button>
+        </div>
+
+        <dl class="st__kv st__kv--3">
+          <div class="a-kv">
+            <dt>Framework</dt>
+            <dd>Nuxt 3 · SSR</dd>
+          </div>
+          <div class="a-kv">
+            <dt>Data & auth</dt>
+            <dd>Supabase</dd>
+          </div>
+          <div class="a-kv">
+            <dt>Hosting</dt>
+            <dd>Vercel</dd>
+          </div>
+        </dl>
       </div>
     </div>
   </div>
 </template>
+
+<style scoped>
+.st__card {
+  overflow: hidden;
+}
+
+.st__tabs {
+  padding: 0 0.75rem;
+}
+
+.st__intro {
+  margin-bottom: 1.1rem;
+}
+
+.st__foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 1.5rem;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--a-border);
+}
+
+.st__toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.st__toggle p {
+  margin: 0;
+}
+
+.st__toggle .a-hint {
+  margin-top: 0.2rem;
+}
+
+.st__kv {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.1rem 1.5rem;
+  margin: 1rem 0 0;
+}
+
+@media (min-width: 768px) {
+  .st__kv {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .st__kv--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.st__db {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem;
+  margin-top: 1rem;
+}
+
+.st__db-text {
+  flex: 1 1 14rem;
+}
+
+.st__db-text p {
+  margin: 0;
+}
+
+.st__db-text .a-hint {
+  margin-top: 0.15rem;
+}
+
+.st__db-icon {
+  display: grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 0.7rem;
+  background: var(--a-bg);
+  color: var(--a-muted);
+}
+
+.st__db-icon.is-online {
+  background: var(--a-cyan-soft);
+  color: var(--a-cyan-text);
+}
+
+.st__db-icon.is-error {
+  background: var(--a-rose-soft);
+  color: var(--a-rose-text);
+}
+</style>

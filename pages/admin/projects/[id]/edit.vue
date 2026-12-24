@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import AdminIcon from '~/components/admin/AdminIcon.vue'
+import ABadge from '~/components/admin/ui/ABadge.vue'
 import type { Database, Project } from '~/types/database.types'
 import type { ProjectFormPayload } from '~/types/project-form'
 
 definePageMeta({ middleware: 'admin', layout: 'admin' })
-useSeoMeta({ title: 'Edit Project — Studio Admin Hygione Darriyan', robots: 'noindex, nofollow' })
+useSeoMeta({ title: 'Edit project — Studio Hygione Darriyan', robots: 'noindex, nofollow' })
 
 const route = useRoute()
 const client = useSupabaseClient<Database>()
@@ -37,51 +38,60 @@ async function save(payload: ProjectFormPayload) {
 </script>
 
 <template>
-  <div v-if="project" class="mx-auto max-w-5xl space-y-8">
-    <!-- Page Header -->
-    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-ink/10 pb-6">
-      <div class="min-w-0 flex-1">
-        <div class="flex items-center flex-wrap gap-2">
-          <div class="inline-flex items-center gap-2 rounded-full bg-ink/5 border border-ink/10 px-3 py-1 font-mono text-[0.68rem] font-bold text-mute uppercase tracking-widest">
-            <AdminIcon name="edit" size="12" />
-            <span>Editor Project Studio</span>
-          </div>
-          <span
-            class="rounded-full px-2.5 py-0.5 font-mono text-[0.68rem] font-bold uppercase tracking-wider border"
-            :class="project.status === 'published' ? 'bg-emerald-50 text-emerald-900 border-emerald-200' : 'bg-ink/5 text-mute border-ink/10'"
-          >
-            {{ project.status }}
-          </span>
+  <div v-if="project" class="a-page a-page--narrow">
+    <header class="a-page-head">
+      <div class="ed__head">
+        <div class="a-row">
+          <p class="a-eyebrow">Edit project</p>
+          <ABadge :tone="project.status === 'published' ? 'success' : 'neutral'">
+            {{ project.status === 'published' ? 'Published' : 'Draft' }}
+          </ABadge>
         </div>
-
-        <h1 class="mt-2.5 font-display text-2xl sm:text-3xl font-bold text-ink tracking-tight truncate" :title="project.title">
-          {{ project.title }}
-        </h1>
-
-        <div class="flex items-center gap-3 mt-1 font-mono text-xs text-mute">
-          <span class="truncate max-w-[200px]">/project/{{ project.slug }}</span>
-          <span class="text-mute/40">·</span>
+        <h1 class="a-title ed__title" :title="project.title">{{ project.title }}</h1>
+        <p class="ed__meta">
+          <span class="a-mono">/project/{{ project.slug }}</span>
           <a
+            v-if="project.status === 'published'"
             :href="`/project/${project.slug}`"
             target="_blank"
             rel="noopener"
-            class="inline-flex items-center gap-1 text-signal hover:underline whitespace-nowrap"
+            class="a-link"
           >
-            <span>Lihat Publik</span>
-            <AdminIcon name="external" size="10" />
+            <span>Lihat halaman publik</span>
+            <AdminIcon name="external" size="11" />
           </a>
-        </div>
+        </p>
       </div>
-
-      <NuxtLink
-        to="/admin/projects"
-        class="inline-flex items-center gap-2 rounded-xl bg-white hover:bg-ink/5 border border-ink/15 px-4 py-2.5 font-mono text-xs font-semibold text-ink transition-all cursor-pointer shadow-2xs w-full sm:w-auto justify-center shrink-0"
-      >
-        <AdminIcon name="arrow-left" size="12" />
-        <span>Kembali ke Daftar</span>
+      <NuxtLink to="/admin/projects" class="a-btn a-btn--ghost">
+        <AdminIcon name="arrow-left" size="14" />
+        <span>Semua project</span>
       </NuxtLink>
-    </div>
+    </header>
 
     <AdminProjectForm :project="project" :busy="busy" @submit="save" />
   </div>
 </template>
+
+<style scoped>
+.ed__head {
+  flex: 1 1 20rem;
+}
+
+.ed__title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.ed__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  margin: 0.6rem 0 0;
+  font-size: 0.9rem;
+  color: var(--a-muted);
+}
+</style>

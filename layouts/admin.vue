@@ -2,30 +2,37 @@
 import AdminCommandPalette from '~/components/admin/AdminCommandPalette.vue'
 import AdminIcon from '~/components/admin/AdminIcon.vue'
 import AdminToast from '~/components/admin/AdminToast.vue'
-
-useAdminFonts()
+import '~/assets/css/admin.css'
 
 const client = useSupabaseClient()
 const user = useSupabaseUser()
 const route = useRoute()
+const { theme, toggleTheme } = useAdminTheme()
 const mobileMenuOpen = ref(false)
 const commandPaletteRef = ref<{ open: () => void } | null>(null)
 
-// Current section title for breadcrumb
+const nav = [
+  { to: '/admin', label: 'Ringkasan', icon: 'dashboard', exact: true },
+  { to: '/admin/projects', label: 'Projects', icon: 'projects' },
+  { to: '/admin/seo', label: 'SEO', icon: 'seo' },
+  { to: '/admin/media', label: 'Media', icon: 'media' },
+  { to: '/admin/settings', label: 'Pengaturan', icon: 'settings' },
+] as const
+
+function isActive(item: (typeof nav)[number]) {
+  return 'exact' in item && item.exact ? route.path === item.to || route.path === `${item.to}/` : route.path.startsWith(item.to)
+}
+
 const currentTitle = computed(() => {
-  if (route.path.startsWith('/admin/projects/new')) return 'Tambah Project Baru'
-  if (route.path.includes('/edit')) return 'Edit Project'
-  if (route.path.startsWith('/admin/projects')) return 'Manajemen Projects'
-  if (route.path.startsWith('/admin/seo')) return 'SEO Health Center'
-  if (route.path.startsWith('/admin/media')) return 'Media Library'
-  if (route.path.startsWith('/admin/settings')) return 'Pengaturan Platform'
-  return 'Dashboard'
+  if (route.path.startsWith('/admin/projects/new')) return 'Project baru'
+  if (route.path.includes('/edit')) return 'Edit project'
+  return nav.find(isActive)?.label ?? 'Ringkasan'
 })
 
-// User initial for avatar
-const userInitial = computed(() => {
-  if (!user.value?.email) return 'A'
-  return user.value.email.charAt(0).toUpperCase()
+const userInitial = computed(() => user.value?.email?.charAt(0).toUpperCase() || 'A')
+
+watch(() => route.path, () => {
+  mobileMenuOpen.value = false
 })
 
 async function logout() {
@@ -39,298 +46,467 @@ function openCommandPalette() {
 </script>
 
 <template>
-  <div class="min-h-screen bg-[#edeae4] text-ink font-body selection:bg-signal selection:text-ink flex flex-col lg:flex-row">
-    <!-- Desktop Sidebar (Dark Studio Aesthetic) -->
-    <aside class="hidden lg:flex lg:w-72 lg:flex-col lg:fixed lg:inset-y-0 lg:z-40 border-r border-ink/12 bg-[#0d0c0b] text-[#f5f3ef] justify-between p-6 shadow-2xl">
-      <!-- Top Brand & Navigation -->
-      <div class="space-y-6">
-        <!-- Logo & Studio Tag & Status Radar -->
-        <div class="border-b border-white/[0.08] pb-5 space-y-3.5">
-          <div class="flex items-center justify-between gap-2 min-w-0">
-            <NuxtLink to="/admin/projects" class="group flex items-center gap-2 min-w-0 shrink">
-              <SiteLogo :dark="true" class="shrink-0" />
-              <span class="rounded-full bg-white/[0.08] border border-white/[0.08] px-2 py-0.5 font-mono text-[0.6rem] font-bold uppercase tracking-wider text-[#8a8478] group-hover:text-white transition-colors truncate">
-                Studio
-              </span>
-            </NuxtLink>
+  <div class="admin-root" :data-theme="theme">
+    <!-- Sidebar (desktop) -->
+    <aside class="a-side" aria-label="Navigasi studio">
+      <NuxtLink to="/admin" class="a-brand">
+        <span class="a-brand__mark" aria-hidden="true">HD</span>
+        <span>Hygione <span class="a-serif a-brand__studio">studio</span></span>
+      </NuxtLink>
 
-            <span class="shrink-0 inline-flex items-center gap-1 rounded-full bg-emerald-950/80 px-2 py-0.5 font-mono text-[0.6rem] font-bold text-emerald-400 border border-emerald-500/30">
-              <span class="size-1.5 rounded-full bg-emerald-400 animate-ping opacity-75" />
-              <span class="size-1.5 -ml-2.5 rounded-full bg-emerald-400 relative" />
-              <span>LIVE</span>
-            </span>
-          </div>
+      <button type="button" class="a-search" @click="openCommandPalette">
+        <AdminIcon name="search" size="14" />
+        <span>Cari atau perintah</span>
+        <kbd>⌘K</kbd>
+      </button>
 
-          <!-- Quick Command Trigger Button -->
-          <button
-            type="button"
-            class="w-full flex items-center justify-between rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] px-3 py-2 font-mono text-xs text-[#8a8478] hover:text-white transition-all cursor-pointer group"
-            @click="openCommandPalette"
-          >
-            <span class="flex items-center gap-2">
-              <AdminIcon name="search" size="13" class="text-[#8a8478] group-hover:text-white transition-colors" />
-              <span class="text-[0.72rem] tracking-wide">Cari atau perintah...</span>
-            </span>
-            <kbd class="rounded bg-white/[0.08] border border-white/[0.08] px-1.5 py-0.5 text-[0.62rem] font-bold text-white/70 group-hover:text-white transition-all">
-              ⌘K
-            </kbd>
-          </button>
-        </div>
+      <nav class="a-nav">
+        <NuxtLink
+          v-for="item in nav"
+          :key="item.to"
+          :to="item.to"
+          :class="['a-nav__item', { 'is-active': isActive(item) }]"
+          :aria-current="isActive(item) ? 'page' : undefined"
+        >
+          <AdminIcon :name="item.icon" size="17" />
+          <span>{{ item.label }}</span>
+        </NuxtLink>
+      </nav>
 
-        <!-- Navigation Menu -->
-        <nav class="space-y-1 font-mono text-xs uppercase tracking-wider" aria-label="Navigasi Admin">
-          <span class="block px-3 pb-1.5 text-[0.65rem] font-bold text-[#8a8478]/80 tracking-widest">
-            Workspace
-          </span>
-
-          <NuxtLink
-            to="/admin/projects"
-            class="group flex items-center justify-between rounded-xl px-3.5 py-2.5 font-semibold text-[#8a8478] transition-all hover:bg-white/[0.06] hover:text-white"
-            active-class="!bg-white/[0.12] !text-white !font-bold border border-white/10 shadow-xs"
-          >
-            <span class="flex items-center gap-2.5">
-              <AdminIcon name="projects" size="15" class="transition-transform group-hover:scale-110" />
-              <span class="text-[0.75rem]">Projects</span>
-            </span>
-            <span class="size-1.5 rounded-full bg-signal" />
-          </NuxtLink>
-
-          <NuxtLink
-            to="/admin/seo"
-            class="group flex items-center justify-between rounded-xl px-3.5 py-2.5 font-semibold text-[#8a8478] transition-all hover:bg-white/[0.06] hover:text-white"
-            active-class="!bg-white/[0.12] !text-white !font-bold border border-white/10 shadow-xs"
-          >
-            <span class="flex items-center gap-2.5">
-              <AdminIcon name="seo" size="15" class="transition-transform group-hover:scale-110" />
-              <span class="text-[0.75rem]">SEO Center</span>
-            </span>
-          </NuxtLink>
-
-          <NuxtLink
-            to="/admin/media"
-            class="group flex items-center justify-between rounded-xl px-3.5 py-2.5 font-semibold text-[#8a8478] transition-all hover:bg-white/[0.06] hover:text-white"
-            active-class="!bg-white/[0.12] !text-white !font-bold border border-white/10 shadow-xs"
-          >
-            <span class="flex items-center gap-2.5">
-              <AdminIcon name="media" size="15" class="transition-transform group-hover:scale-110" />
-              <span class="text-[0.75rem]">Media Library</span>
-            </span>
-          </NuxtLink>
-
-          <NuxtLink
-            to="/admin/settings"
-            class="group flex items-center justify-between rounded-xl px-3.5 py-2.5 font-semibold text-[#8a8478] transition-all hover:bg-white/[0.06] hover:text-white"
-            active-class="!bg-white/[0.12] !text-white !font-bold border border-white/10 shadow-xs"
-          >
-            <span class="flex items-center gap-2.5">
-              <AdminIcon name="settings" size="15" class="transition-transform group-hover:scale-110" />
-              <span class="text-[0.75rem]">Pengaturan</span>
-            </span>
-          </NuxtLink>
-        </nav>
-
-        <!-- External Quick Links -->
-        <div class="space-y-1 font-mono text-xs uppercase tracking-wider pt-4 border-t border-white/[0.08]">
-          <span class="block px-3 pb-1.5 text-[0.65rem] font-bold text-[#8a8478]/80 tracking-widest">
-            Akses Publik
-          </span>
-          <NuxtLink
-            to="/"
-            target="_blank"
-            class="flex items-center justify-between rounded-xl px-3.5 py-2 text-[#8a8478] hover:text-signal hover:bg-signal/10 transition-all text-[0.72rem]"
-          >
-            <span class="flex items-center gap-2">
-              <AdminIcon name="globe" size="13" />
-              <span>Lihat Website</span>
-            </span>
-            <AdminIcon name="external" size="12" class="text-signal" />
-          </NuxtLink>
-
-          <NuxtLink
-            to="/sitemap.xml"
-            target="_blank"
-            class="flex items-center justify-between rounded-xl px-3.5 py-2 text-[#8a8478] hover:text-signal hover:bg-signal/10 transition-all text-[0.72rem]"
-          >
-            <span class="flex items-center gap-2">
-              <AdminIcon name="sitemap" size="13" />
-              <span>Sitemap.xml</span>
-            </span>
-            <AdminIcon name="external" size="12" class="text-signal" />
-          </NuxtLink>
-        </div>
+      <div class="a-side__group">
+        <p class="a-eyebrow a-side__heading">Situs publik</p>
+        <a href="/" target="_blank" rel="noopener" class="a-nav__item a-nav__item--quiet">
+          <AdminIcon name="globe" size="16" />
+          <span>Lihat website</span>
+          <AdminIcon name="external" size="12" class="a-nav__ext" />
+        </a>
+        <a href="/sitemap.xml" target="_blank" rel="noopener" class="a-nav__item a-nav__item--quiet">
+          <AdminIcon name="sitemap" size="16" />
+          <span>Sitemap</span>
+          <AdminIcon name="external" size="12" class="a-nav__ext" />
+        </a>
       </div>
 
-      <!-- Bottom User Profile & Logout -->
-      <div class="border-t border-white/[0.08] pt-4 space-y-3 font-mono text-xs">
-        <div class="rounded-2xl bg-white/[0.04] border border-white/[0.08] p-3 flex items-center gap-3">
-          <div class="size-8 rounded-xl bg-signal/20 border border-signal/40 flex items-center justify-center text-signal font-bold text-xs shrink-0">
-            {{ userInitial }}
-          </div>
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center justify-between">
-              <span class="text-[0.62rem] text-[#8a8478] uppercase font-bold tracking-wider">Super Admin</span>
-              <span class="text-[0.58rem] font-mono text-emerald-400">SSR</span>
-            </div>
-            <p class="truncate text-[0.72rem] font-semibold text-white/90" :title="user?.email">
-              {{ user?.email || 'Admin User' }}
-            </p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          class="w-full flex items-center justify-center gap-2 rounded-xl bg-white/[0.04] hover:bg-rose-950/40 hover:text-rose-300 hover:border-rose-500/30 border border-white/[0.08] py-2.5 font-bold uppercase tracking-wider text-[#8a8478] transition-all cursor-pointer text-xs"
-          @click="logout"
-        >
-          <AdminIcon name="logout" size="14" />
-          <span>Keluar Portal</span>
+      <div class="a-side__foot">
+        <button type="button" class="a-theme" :aria-label="theme === 'dark' ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'" @click="toggleTheme">
+          <AdminIcon :name="theme === 'dark' ? 'sun' : 'moon'" size="16" />
+          <span>{{ theme === 'dark' ? 'Mode terang' : 'Mode gelap' }}</span>
         </button>
+        <div class="a-user">
+          <span class="a-user__avatar" aria-hidden="true">{{ userInitial }}</span>
+          <span class="a-user__email" :title="user?.email">{{ user?.email || 'Admin' }}</span>
+          <button type="button" class="a-icon-btn" aria-label="Keluar" title="Keluar" @click="logout">
+            <AdminIcon name="logout" size="16" />
+          </button>
+        </div>
       </div>
     </aside>
 
-    <!-- Mobile Top Header & Navigation Drawer -->
-    <header class="lg:hidden sticky top-0 z-40 border-b border-ink/10 bg-[#0d0c0b] text-white px-4 py-3 shadow-md">
-      <div class="flex items-center justify-between">
-        <NuxtLink to="/admin/projects" class="flex items-center gap-2">
-          <SiteLogo :dark="true" />
-          <span class="rounded-full bg-white/10 px-2 py-0.5 font-mono text-[0.65rem] font-bold uppercase text-white/80">
-            Studio
-          </span>
-        </NuxtLink>
-
-        <div class="flex items-center gap-2">
-          <button
-            type="button"
-            class="flex items-center justify-center size-8 rounded-full bg-white/10 text-white cursor-pointer hover:bg-white/20"
-            title="Command Palette"
-            @click="openCommandPalette"
-          >
-            <AdminIcon name="search" size="14" />
-          </button>
-          <button
-            type="button"
-            class="flex items-center gap-1.5 rounded-full bg-white/10 hover:bg-white/20 px-3.5 py-1.5 font-mono text-xs font-bold uppercase text-white transition-all cursor-pointer"
-            @click="mobileMenuOpen = !mobileMenuOpen"
-          >
-            <AdminIcon :name="mobileMenuOpen ? 'close' : 'list'" size="14" />
-            <span>{{ mobileMenuOpen ? 'Tutup' : 'Menu' }}</span>
-          </button>
-        </div>
+    <!-- Top bar (mobile) -->
+    <header class="a-mobilebar">
+      <NuxtLink to="/admin" class="a-brand">
+        <span class="a-brand__mark" aria-hidden="true">HD</span>
+        <span>Hygione <span class="a-serif a-brand__studio">studio</span></span>
+      </NuxtLink>
+      <div class="a-mobilebar__actions">
+        <button type="button" class="a-icon-btn" aria-label="Cari" @click="openCommandPalette">
+          <AdminIcon name="search" size="16" />
+        </button>
+        <button type="button" class="a-icon-btn" :aria-label="theme === 'dark' ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'" @click="toggleTheme">
+          <AdminIcon :name="theme === 'dark' ? 'sun' : 'moon'" size="16" />
+        </button>
+        <button type="button" class="a-icon-btn" :aria-expanded="mobileMenuOpen" aria-controls="a-drawer" :aria-label="mobileMenuOpen ? 'Tutup menu' : 'Buka menu'" @click="mobileMenuOpen = !mobileMenuOpen">
+          <AdminIcon :name="mobileMenuOpen ? 'close' : 'list'" size="16" />
+        </button>
       </div>
-
-      <!-- Mobile Dropdown Drawer -->
-      <Transition
-        enter-active-class="transition duration-200 ease-out"
-        enter-from-class="opacity-0 -translate-y-2"
-        enter-to-class="opacity-100 translate-y-0"
-        leave-active-class="transition duration-150 ease-in"
-        leave-from-class="opacity-100 translate-y-0"
-        leave-to-class="opacity-0 -translate-y-2"
-      >
-        <div v-show="mobileMenuOpen" class="mt-3 pt-3 border-t border-white/10 space-y-1.5 font-mono text-xs uppercase tracking-wider">
+      <Transition name="a-drawer">
+        <nav v-show="mobileMenuOpen" id="a-drawer" class="a-drawer" aria-label="Navigasi studio">
           <NuxtLink
-            to="/admin/projects"
-            class="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-white/70 hover:bg-white/10 hover:text-white font-semibold"
-            active-class="!bg-white/20 !text-white !font-bold"
-            @click="mobileMenuOpen = false"
+            v-for="item in nav"
+            :key="item.to"
+            :to="item.to"
+            :class="['a-nav__item', { 'is-active': isActive(item) }]"
+            :aria-current="isActive(item) ? 'page' : undefined"
           >
-            <span class="flex items-center gap-2">
-              <AdminIcon name="projects" size="14" />
-              <span>Projects</span>
-            </span>
-            <span class="size-1.5 rounded-full bg-signal" />
+            <AdminIcon :name="item.icon" size="17" />
+            <span>{{ item.label }}</span>
           </NuxtLink>
-
-          <NuxtLink
-            to="/admin/seo"
-            class="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-white/70 hover:bg-white/10 hover:text-white font-semibold"
-            active-class="!bg-white/20 !text-white !font-bold"
-            @click="mobileMenuOpen = false"
-          >
-            <span class="flex items-center gap-2">
-              <AdminIcon name="seo" size="14" />
-              <span>SEO Center</span>
-            </span>
-          </NuxtLink>
-
-          <NuxtLink
-            to="/admin/media"
-            class="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-white/70 hover:bg-white/10 hover:text-white font-semibold"
-            active-class="!bg-white/20 !text-white !font-bold"
-            @click="mobileMenuOpen = false"
-          >
-            <span class="flex items-center gap-2">
-              <AdminIcon name="media" size="14" />
-              <span>Media Library</span>
-            </span>
-          </NuxtLink>
-
-          <NuxtLink
-            to="/admin/settings"
-            class="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-white/70 hover:bg-white/10 hover:text-white font-semibold"
-            active-class="!bg-white/20 !text-white !font-bold"
-            @click="mobileMenuOpen = false"
-          >
-            <span class="flex items-center gap-2">
-              <AdminIcon name="settings" size="14" />
-              <span>Pengaturan</span>
-            </span>
-          </NuxtLink>
-
-          <!-- User session info in mobile menu -->
-          <div class="pt-3 pb-1 border-t border-white/10 space-y-2">
-            <div class="flex items-center justify-between text-[0.72rem] text-white/60 px-1">
-              <span class="truncate max-w-[200px]">{{ user?.email }}</span>
-              <span class="size-1.5 rounded-full bg-emerald-400" />
-            </div>
-
-            <div class="flex items-center justify-between pt-1 font-bold">
-              <NuxtLink to="/" target="_blank" class="rounded-full bg-white/10 hover:bg-signal/20 hover:text-signal px-3 py-1 text-signal text-[0.72rem] flex items-center gap-1">
-                <span>Lihat Web</span>
-                <AdminIcon name="external" size="10" />
-              </NuxtLink>
-              <button type="button" class="rounded-full bg-rose-950/60 text-rose-300 hover:bg-rose-900 px-3 py-1 text-[0.72rem] cursor-pointer transition-colors" @click="logout">
-                Keluar ↗
-              </button>
-            </div>
+          <div class="a-drawer__foot">
+            <a href="/" target="_blank" rel="noopener" class="a-nav__item a-nav__item--quiet">
+              <AdminIcon name="globe" size="16" />
+              <span>Lihat website</span>
+            </a>
+            <button type="button" class="a-nav__item a-nav__item--quiet" @click="logout">
+              <AdminIcon name="logout" size="16" />
+              <span>Keluar</span>
+            </button>
           </div>
-        </div>
+        </nav>
       </Transition>
     </header>
 
-    <!-- Main Content Area -->
-    <div class="flex-1 lg:pl-72 flex flex-col min-w-0">
-      <!-- Top Sub-Header Bar (Desktop) -->
-      <header class="hidden lg:flex items-center justify-between border-b border-ink/10 bg-[#edeae4]/80 backdrop-blur-md px-8 py-3 sticky top-0 z-30">
-        <div class="flex items-center gap-2 font-mono text-xs text-mute">
-          <NuxtLink to="/admin/projects" class="hover:text-ink transition-colors">Studio</NuxtLink>
-          <span class="text-mute/40">/</span>
-          <span class="text-ink font-bold">{{ currentTitle }}</span>
-        </div>
-
-        <div class="flex items-center gap-3">
-          <button
-            type="button"
-            class="flex items-center gap-2 rounded-full bg-white/80 hover:bg-white border border-ink/10 px-3.5 py-1.5 font-mono text-xs text-mute hover:text-ink transition-all cursor-pointer shadow-2xs"
-            @click="openCommandPalette"
-          >
-            <AdminIcon name="search" size="12" class="text-mute" />
-            <span>Pencarian Cepat</span>
-            <kbd class="rounded bg-ink/5 px-1.5 py-0.5 text-[0.62rem] font-bold border border-ink/10">⌘K</kbd>
-          </button>
-        </div>
+    <div class="a-main">
+      <header class="a-topbar">
+        <nav class="a-crumbs" aria-label="Breadcrumb">
+          <NuxtLink to="/admin">Studio</NuxtLink>
+          <span aria-hidden="true">/</span>
+          <span aria-current="page">{{ currentTitle }}</span>
+        </nav>
+        <button type="button" class="a-search a-search--top" @click="openCommandPalette">
+          <AdminIcon name="search" size="14" />
+          <span>Pencarian cepat</span>
+          <kbd>⌘K</kbd>
+        </button>
       </header>
 
-      <!-- Slot Main Content -->
-      <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+      <main class="a-content">
         <slot />
       </main>
     </div>
 
-    <!-- Global Command Palette Modal -->
     <AdminCommandPalette ref="commandPaletteRef" />
-
-    <!-- Global Toast Container -->
     <AdminToast />
   </div>
 </template>
+
+<style scoped>
+.a-side {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .a-side {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 40;
+    width: 15.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    padding: 1.25rem 0.9rem;
+    border-right: 1px solid var(--a-border);
+    background: var(--a-bg);
+  }
+}
+
+.a-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 1.02rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--a-text);
+  text-decoration: none;
+}
+
+.a-brand__mark {
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 0.6rem;
+  background: var(--a-accent);
+  color: var(--a-on-accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.a-brand__studio {
+  font-size: 1.15rem;
+  font-style: italic;
+  color: var(--a-accent-text);
+}
+
+.a-search {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--a-border);
+  border-radius: 0.75rem;
+  background: var(--a-surface);
+  color: var(--a-muted);
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: border-color 160ms ease, color 160ms ease;
+}
+
+.a-search:hover {
+  border-color: var(--a-border-strong);
+  color: var(--a-text-2);
+}
+
+.a-search kbd {
+  margin-left: auto;
+  padding: 0.05rem 0.4rem;
+  border-radius: 0.35rem;
+  background: var(--a-surface-2);
+  font-family: inherit;
+  font-size: 0.7rem;
+  color: var(--a-text-2);
+}
+
+.a-search--top {
+  width: auto;
+  min-width: 15rem;
+}
+
+.a-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.a-nav__item {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: 0;
+  border-radius: 0.7rem;
+  background: transparent;
+  color: var(--a-text-2);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.a-nav__item:hover {
+  background: var(--a-surface);
+  color: var(--a-text);
+}
+
+.a-nav__item.is-active {
+  background: var(--a-accent-soft);
+  color: var(--a-text);
+}
+
+.a-nav__item.is-active :deep(svg) {
+  color: var(--a-accent-text);
+}
+
+.a-nav__item--quiet {
+  font-size: 0.85rem;
+}
+
+.a-nav__ext {
+  margin-left: auto;
+  opacity: 0.6;
+}
+
+.a-side__group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.a-side__heading {
+  margin: 0 0 0.3rem;
+  padding: 0 0.7rem;
+}
+
+.a-side__foot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: auto;
+}
+
+.a-theme {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--a-border);
+  border-radius: 0.75rem;
+  background: transparent;
+  color: var(--a-text-2);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.a-theme:hover {
+  border-color: var(--a-border-strong);
+  color: var(--a-text);
+}
+
+.a-user {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.55rem 0.55rem 0.6rem;
+  border-radius: 0.85rem;
+  background: var(--a-surface);
+  border: 1px solid var(--a-border);
+}
+
+.a-user__avatar {
+  display: grid;
+  place-items: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 999px;
+  background: var(--a-accent-soft);
+  color: var(--a-accent-text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  flex: none;
+}
+
+.a-user__email {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  color: var(--a-text-2);
+}
+
+.a-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 1px solid transparent;
+  border-radius: 0.6rem;
+  background: transparent;
+  color: var(--a-text-2);
+  cursor: pointer;
+}
+
+.a-icon-btn:hover {
+  border-color: var(--a-border);
+  background: var(--a-surface-2);
+  color: var(--a-text);
+}
+
+.a-mobilebar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.7rem 1rem;
+  border-bottom: 1px solid var(--a-border);
+  background: color-mix(in srgb, var(--a-bg) 88%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+@media (min-width: 1024px) {
+  .a-mobilebar {
+    display: none;
+  }
+}
+
+.a-mobilebar__actions {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.a-drawer {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding-top: 0.75rem;
+}
+
+.a-drawer__foot {
+  margin-top: 0.5rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--a-border);
+}
+
+.a-drawer-enter-active,
+.a-drawer-leave-active {
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.a-drawer-enter-from,
+.a-drawer-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+.a-main {
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .a-main {
+    padding-left: 15.5rem;
+  }
+}
+
+.a-topbar {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .a-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.85rem 2.5rem;
+    border-bottom: 1px solid var(--a-border);
+    background: color-mix(in srgb, var(--a-bg) 85%, transparent);
+    backdrop-filter: blur(12px);
+  }
+}
+
+.a-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--a-muted);
+}
+
+.a-crumbs a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.a-crumbs a:hover {
+  color: var(--a-text);
+}
+
+.a-crumbs [aria-current] {
+  color: var(--a-text);
+  font-weight: 500;
+}
+
+.a-content {
+  width: 100%;
+  max-width: 82rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+@media (min-width: 640px) {
+  .a-content {
+    padding: 2rem 1.5rem 4rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .a-content {
+    padding: 2.25rem 2.5rem 4rem;
+  }
+}
+</style>

@@ -107,3 +107,7 @@ Menggantikan sistem monokrom 30 September untuk seluruh halaman publik (admin te
   - Link nav, menu mobile, dan footer: `SiteDrawLine mode="persist"` — coretan acak digambar saat hover (0.5s power2.inOut), dihapus saat keluar, menetap pada halaman aktif. Link footer opacity 0.6 → 1; tombol kembali-ke-atas terisi pink dari bawah.
   - Kursor marquee (`SiteCursorLabel`, `data-cursor="…"`): pil mekar dari titik (clip-path) dengan teks berjalan.
   - Kolase interaktif (`data-collage` di `useSiteMotion`): item yang di-hover membesar 1.075, tetangga terdorong, mengecil, dan miring acak. Dipakai pada kartu layanan dan kolase foto beranda.
+
+## Studio admin — redesign selesai — 22 Desember 2026
+
+Seluruh admin (Login, Ringkasan, Projects, form project, SEO, Media, Pengaturan, modal, toast, command palette) memakai token tema `--a-*` dengan dua mode: **Midnight studio** (gelap, bawaan) dan **Paper editorial** (terang), disimpan per browser. Tipografi Inter Tight + aksen Instrument Serif italic pada judul; sentence case, tanpa label mono uppercase. Primitif bersama (`.a-btn`, `.a-input`, `.a-tabs`, dll.) ada di `assets/css/admin.css`; lihat ADR-010.

@@ -116,6 +116,10 @@ export interface Database {
         Args: Record<string, never>
         Returns: ProjectClickStats[]
       }
+      project_click_daily: {
+        Args: { p_days?: number }
+        Returns: { day: string, demo: number, repo: number }[]
+      }
     }
     Enums: Record<string, never>
     CompositeTypes: Record<string, never>

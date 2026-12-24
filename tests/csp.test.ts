@@ -45,4 +45,11 @@ describe('buildContentSecurityPolicy', () => {
     expect(buildContentSecurityPolicy({ siteUrl: 'http://localhost:3000' })).not.toContain('upgrade-insecure-requests')
     expect(buildContentSecurityPolicy({ siteUrl: 'https://hygionedarriyan.vercel.app' })).toContain('upgrade-insecure-requests')
   })
+
+  it('loads styles and fonts only from the site itself', () => {
+    const csp = buildContentSecurityPolicy()
+    expect(csp).toContain("style-src 'self' 'unsafe-inline'")
+    expect(csp).toContain("font-src 'self' data:")
+    expect(csp).not.toMatch(/fontshare|googleapis|gstatic/)
+  })
 })
