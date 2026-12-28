@@ -202,7 +202,7 @@ useSiteMotion(root, ({ gsap, finePointer }) => {
         <p class="p-m muted" data-scroll-reveal>
           Beberapa hal yang sering ingin diketahui sebelum membicarakan sebuah project.
         </p>
-        <SiteArrowLink label="Ceritakan kebutuhan Anda" to="/contact" />
+        <SiteArrowLink label="Ceritakan kebutuhan Anda" to="/kolaborasi" />
       </div>
       <SiteFaqList :items="HOME_FAQS" />
     </section>

@@ -102,3 +102,13 @@ Lihat docs/PERSONAL_BRAND.md.
 - [x] Typecheck, build produksi, smoke SEO HTTP (build produksi lokal), browser desktop 1440px dan mobile 375px.
 - [ ] Lighthouse production setelah deploy (performance & SEO > 90).
 - [ ] Tinjau ulang copy hero/section yang diringkas untuk judul besar.
+
+## Navigasi 2.0 — 28 Desember 2026
+
+- [x] Konfigurasi navigasi bertipe + test pencocokan route (`tests/navigation.test.ts`).
+- [x] Header desktop, morphing canvas, Editorial Type Cutout, pratinjau kontekstual.
+- [x] Mobile fullscreen dengan accordion seluruh submenu.
+- [x] Route baru: `/kolaborasi` (301 dari `/contact`, `/hubungi`), `/produk`, `/program`; filter disiplin Karya dan kategori Layanan; anchor Tentang + section CV.
+- [ ] Isi aset dan konten: karya UI/UX & Visual, Video & Animasi, Branding; layanan Media & Content dan AI & Digital Solutions; produk; program; berkas CV.
+- [ ] Tautan Linktree (belum ada di pengaturan situs; perlu field baru bila diinginkan).
+- [ ] Uji di Safari/iOS dan perangkat fisik.

@@ -1,8 +1,8 @@
 <script setup lang="ts">
 usePortfolioPageSeo({
-  title: 'Hubungi Saya',
-  description: 'Mulai diskusi proyek baru, konsultasi arsitektur frontend, atau eksplorasi kolaborasi produk digital dengan Hygione Darriyan.',
-  path: '/contact',
+  title: 'Kolaborasi & Kontak',
+  description: 'Mulai diskusi proyek, kemitraan kreatif, atau kolaborasi produk digital dengan Hygione Darriyan: kirim brief singkat lewat email atau WhatsApp.',
+  path: '/kolaborasi',
 })
 
 const siteSettings = usePublicSiteSettings()

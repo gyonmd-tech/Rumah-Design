@@ -14,7 +14,7 @@ export default defineEventHandler(async () => {
     { loc: '/', changefreq: 'weekly', priority: 1 },
     { loc: '/karya', changefreq: 'weekly', priority: 0.9 },
     { loc: '/about', changefreq: 'monthly', priority: 0.8 },
-    { loc: '/contact', changefreq: 'monthly', priority: 0.8 },
+    { loc: '/kolaborasi', changefreq: 'monthly', priority: 0.8 },
     { loc: '/layanan', changefreq: 'monthly', priority: 0.8 },
     { loc: '/proses', changefreq: 'monthly', priority: 0.7 },
     ...SERVICES.map(service => ({ loc: '/layanan/' + service.slug, changefreq: 'monthly', priority: 0.8 })),

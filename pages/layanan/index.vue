@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { responsiveImage } from '~/utils/image'
-import { SERVICES, SERVICE_SHORT_NAMES } from '~/utils/portfolio-content'
+import { SERVICES, SERVICE_CATEGORIES, SERVICE_SHORT_NAMES } from '~/utils/portfolio-content'
 
 usePortfolioPageSeo({
   title: 'Layanan UI/UX Design & Web Development',
@@ -12,12 +12,21 @@ const { data: projects } = await usePublishedProjects()
 const recent = computed(() => projects.value.slice(0, 3))
 const PANEL_COLORS = ['signal', 'pink', 'cyan'] as const
 
+const route = useRoute()
+const activeCategory = computed(() => SERVICE_CATEGORIES.find(item => item.slug === route.query.kategori) ?? null)
+const NUMBER_WORDS = ['Belum ada', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima']
+
 const services = computed(() => SERVICES.map((service, index) => ({
   ...service,
   shortName: SERVICE_SHORT_NAMES[service.slug] ?? service.name,
   color: PANEL_COLORS[index % PANEL_COLORS.length],
   related: projects.value.filter(project => (service.projectSlugs as readonly string[]).includes(project.slug)).slice(0, 2),
-})))
+})).filter(service => !activeCategory.value || service.category === activeCategory.value.slug))
+
+const servicesLabel = computed(() => {
+  const count = NUMBER_WORDS[services.value.length] ?? String(services.value.length)
+  return activeCategory.value ? `${count} layanan ${activeCategory.value.label}` : `${count} cara saya dapat membantu`
+})
 
 const stickers = [
   { text: 'Desain × Kode', cls: 'sticker--pink', x: '10%', y: '24%', r: '-12deg' },
@@ -83,9 +92,38 @@ useSiteMotion(root, ({ gsap, reduced, finePointer }) => {
       <p class="p-xl manifesto__lead" data-scroll-fade>
         Saya membantu menghubungkan kebutuhan pengguna, karakter visual, dan implementasi web. Mulai dari satu halaman hingga aplikasi berbasis data, kita memilih pendekatan sesuai masalah yang ingin diselesaikan.
       </p>
-      <p class="label manifesto__label" data-scroll-reveal>
-        Tiga cara saya dapat membantu
+      <nav class="svc-filter" aria-label="Kategori layanan">
+        <NuxtLink to="/layanan" class="svc-filter__link" :aria-current="!activeCategory ? 'page' : undefined">
+          Semua layanan
+        </NuxtLink>
+        <NuxtLink
+          v-for="item in SERVICE_CATEGORIES"
+          :key="item.slug"
+          :to="`/layanan?kategori=${item.slug}`"
+          class="svc-filter__link"
+          :aria-current="activeCategory?.slug === item.slug ? 'page' : undefined"
+        >
+          {{ item.label }}
+        </NuxtLink>
+        <NuxtLink to="/proses" class="svc-filter__link">
+          Proses pengerjaan
+        </NuxtLink>
+      </nav>
+      <p class="label manifesto__label" role="status">
+        {{ servicesLabel }}
       </p>
+      <div v-if="activeCategory && !services.length" class="svc-empty">
+        <h2 class="title-m">
+          {{ activeCategory.label }} <span class="alt">sedang disiapkan.</span>
+        </h2>
+        <p class="p-m muted">
+          Belum ada layanan yang saya tawarkan di kategori ini. Jika kebutuhan Anda berada di area ini, ceritakan lewat halaman kolaborasi agar kita bisa menilai kecocokannya bersama.
+        </p>
+        <div class="svc-empty__actions">
+          <SiteButton label="Lihat semua layanan" to="/layanan" variant="ink" />
+          <SiteButton label="Diskusikan kebutuhan" to="/kolaborasi" variant="pink" />
+        </div>
+      </div>
     </section>
 
     <section
@@ -218,6 +256,48 @@ useSiteMotion(root, ({ gsap, reduced, finePointer }) => {
 
 .manifesto__lead {
   max-width: 30ch;
+}
+
+.svc-filter {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(0.5 * var(--u));
+}
+
+.svc-filter__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 calc(0.9 * var(--u));
+  border: 2px solid var(--c-ink);
+  font-size: var(--fs-p-s);
+  font-weight: 700;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.svc-filter__link:hover {
+  background: var(--c-paper-deep);
+}
+
+.svc-filter__link[aria-current='page'] {
+  background: var(--c-ink);
+  color: var(--c-paper);
+}
+
+.svc-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--u);
+  max-width: 46rem;
+}
+
+.svc-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(0.75 * var(--u));
 }
 
 .service-step {
