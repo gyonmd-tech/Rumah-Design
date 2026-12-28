@@ -1,6 +1,17 @@
+/** Parent categories for services (navigation + /layanan filter). */
+export const SERVICE_CATEGORIES = [
+  { slug: 'technology-development', label: 'Technology & Development' },
+  { slug: 'design-branding', label: 'Design & Branding' },
+  { slug: 'media-content', label: 'Media & Content' },
+  { slug: 'ai-digital-solutions', label: 'AI & Digital Solutions' },
+] as const
+
+export type ServiceCategory = typeof SERVICE_CATEGORIES[number]['slug']
+
 export const SERVICES = [
   {
     slug: 'ui-ux-design',
+    category: 'design-branding' as ServiceCategory,
     name: 'UI/UX & Visual Design',
     short: 'Alur yang masuk akal. Visual yang punya karakter.',
     description: 'Perancangan UI/UX dan desain visual oleh Hygione Darriyan: user flow, wireframe, prototype Figma, dan design system untuk website serta aplikasi.',
@@ -19,6 +30,7 @@ export const SERVICES = [
   },
   {
     slug: 'frontend-development',
+    category: 'technology-development' as ServiceCategory,
     name: 'Frontend Development',
     short: 'Dari desain menjadi pengalaman yang hidup di browser.',
     description: 'Pengembangan frontend oleh Hygione Darriyan: Figma ke website responsif, landing page, dashboard, Vue/Nuxt, React, dan antarmuka berbasis TypeScript.',
@@ -37,6 +49,7 @@ export const SERVICES = [
   },
   {
     slug: 'fullstack-development',
+    category: 'technology-development' as ServiceCategory,
     name: 'Fullstack Development',
     short: 'Antarmuka, data, dan logika produk yang saling terhubung.',
     description: 'Fullstack development oleh Hygione Darriyan: aplikasi web, dashboard, autentikasi, API, dan database yang terhubung dengan pengalaman pengguna.',

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ArrowUp } from 'lucide-vue-next'
+import { COLLAB_LINK, NAV_GROUPS } from '~/utils/navigation'
 
 const siteSettings = usePublicSiteSettings()
 const { data: projects } = await usePublishedProjects()
@@ -22,11 +23,9 @@ const socials = computed(() => [
 ].filter(item => item.href))
 
 const nav = [
-  { label: 'Karya', to: '/karya' },
-  { label: 'Tentang', to: '/about' },
-  { label: 'Layanan', to: '/layanan' },
+  ...NAV_GROUPS.map(group => ({ label: group.label, to: group.to })),
   { label: 'Proses', to: '/proses' },
-  { label: 'Hubungi', to: '/contact' },
+  COLLAB_LINK,
 ]
 
 async function copyEmail() {
@@ -57,7 +56,7 @@ function toTop() {
         Dari percakapan pertama, kita bisa menemukan bentuk, alur, dan teknologi yang tepat untuk kebutuhan Anda.
       </p>
       <div class="footer__actions">
-        <SiteButton label="Mulai diskusi proyek" to="/contact" variant="pink" />
+        <SiteButton label="Mulai diskusi proyek" to="/kolaborasi" variant="pink" />
         <SiteButton label="Salin email" icon="copy" variant="light" @click="copyEmail" />
       </div>
       <p class="footer__status p-s" role="status" aria-live="polite">

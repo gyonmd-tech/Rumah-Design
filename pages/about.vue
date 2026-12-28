@@ -10,6 +10,7 @@ usePortfolioPageSeo({
 const { data: projects } = await usePublishedProjects()
 const trailImages = computed(() => projects.value.map(project => project.thumbnail_url).filter(Boolean))
 const openCapability = ref(0)
+const linkedin = computed(() => usePublicSiteSettings().value.socials.linkedin)
 
 const root = ref<HTMLElement | null>(null)
 useSiteMotion(root, ({ gsap, ScrollTrigger, reduced }) => {
@@ -37,7 +38,7 @@ useSiteMotion(root, ({ gsap, ScrollTrigger, reduced }) => {
 
 <template>
   <main id="main" ref="root">
-    <header class="about-hero">
+    <header id="profil" class="about-hero" data-anchor>
       <SiteImageTrail :images="trailImages" />
       <div class="about-hero__inner wrap">
         <p class="kicker" data-reveal>
@@ -62,7 +63,7 @@ useSiteMotion(root, ({ gsap, ScrollTrigger, reduced }) => {
     </header>
 
     <!-- Profil & perjalanan -->
-    <section class="journey section wrap" aria-labelledby="journey-title">
+    <section id="perjalanan" class="journey section wrap" aria-labelledby="journey-title" data-anchor>
       <div class="journey__media">
         <figure class="about-photo">
           <img src="/images/hero-profile-960.webp" srcset="/images/hero-profile-640.webp 640w, /images/hero-profile-960.webp 960w, /images/hero-profile.webp 1254w" sizes="(min-width: 992px) 36vw, 80vw" alt="Potret Hygione Heparre Paro Arro Darriyan" width="1254" height="1254" loading="lazy" decoding="async">
@@ -79,7 +80,7 @@ useSiteMotion(root, ({ gsap, ScrollTrigger, reduced }) => {
         <p class="p-m muted" data-scroll-reveal>
           Berbasis di Citayam, Kota Depok, Jawa Barat, Indonesia. Terbuka untuk percakapan tentang dukungan teknologi, desain produk, pengembangan web, dan eksplorasi AI.
         </p>
-        <ol class="timeline" data-scroll-group>
+        <ol id="pengalaman" class="timeline" aria-label="Pendidikan, pekerjaan, dan karya" data-scroll-group data-anchor>
           <li v-for="(item, index) in ABOUT_TIMELINE" :key="item.label" class="timeline__item" data-scroll-reveal="el">
             <span class="timeline__num">{{ String(index + 1).padStart(2, '0') }}</span>
             <div>
@@ -123,7 +124,7 @@ useSiteMotion(root, ({ gsap, ScrollTrigger, reduced }) => {
     </section>
 
     <!-- Kapabilitas -->
-    <section class="caps section wrap" aria-labelledby="caps-title">
+    <section id="keahlian" class="caps section wrap" aria-labelledby="caps-title" data-anchor>
       <div class="caps__head">
         <p class="kicker" data-scroll-reveal>
           Spesialisasi rekayasa antarmuka web
@@ -161,6 +162,23 @@ useSiteMotion(root, ({ gsap, ScrollTrigger, reduced }) => {
       </ol>
     </section>
 
+    <!-- CV & Resume: no downloadable file is published yet, so say so. -->
+    <section id="cv" class="cv section wrap" aria-labelledby="cv-title" data-anchor>
+      <p class="kicker" data-scroll-reveal>
+        CV & Resume
+      </p>
+      <h2 id="cv-title" class="title-l" data-scroll-reveal>
+        CV lengkap <span class="alt">atas permintaan.</span>
+      </h2>
+      <p class="p-m muted cv__text" data-scroll-reveal>
+        Versi CV yang bisa diunduh belum saya terbitkan di situs ini. Ringkasan pendidikan, pekerjaan, dan keahlian ada di halaman ini; untuk kebutuhan rekrutmen atau kolaborasi, saya bisa mengirimkan CV terbaru setelah kita terhubung.
+      </p>
+      <div class="cv__actions" data-scroll-reveal="el">
+        <SiteButton label="Minta CV terbaru" to="/kolaborasi" variant="pink" />
+        <SiteButton v-if="linkedin" label="Profil LinkedIn" :href="linkedin" icon="external" variant="ink" />
+      </div>
+    </section>
+
     <!-- Catatan personal -->
     <section class="quote section" aria-label="Catatan personal">
       <figure class="wrap quote__inner">
@@ -176,6 +194,26 @@ useSiteMotion(root, ({ gsap, ScrollTrigger, reduced }) => {
 </template>
 
 <style scoped>
+.cv {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(1.25 * var(--u));
+  text-align: center;
+  border-top: 1px solid var(--c-line);
+}
+
+.cv__text {
+  max-width: 56ch;
+}
+
+.cv__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(0.75 * var(--u));
+}
+
 .about-hero {
   position: relative;
   min-height: 100svh;
