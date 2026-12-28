@@ -78,7 +78,7 @@ export default defineNuxtConfig({
   },
   sitemap: {
     sources: ['/api/__sitemap__/urls'],
-    exclude: ['/admin/**', '/admin', '/hubungi'],
+    exclude: ['/admin/**', '/admin', '/hubungi', '/contact', '/produk', '/program'],
   },
   seo: {
     treeShakeUseSeoMeta: false,
@@ -120,11 +120,13 @@ export default defineNuxtConfig({
     },
     // Public HTML carries no per-user state, so it is served from Vercel's cache (ADR-002).
     '/': { isr: 60 },
-    '/karya': { isr: { expiration: 60, allowQuery: ['kategori', 'gaya', 'q'] } },
+    '/karya': { isr: { expiration: 60, allowQuery: ['kategori', 'jenis', 'gaya', 'q'] } },
     '/about': { isr: 60 },
-    '/contact': { isr: 60 },
+    '/kolaborasi': { isr: 60 },
+    '/produk': { isr: { expiration: 60, allowQuery: ['kategori'] } },
+    '/program': { isr: { expiration: 60, allowQuery: ['kategori'] } },
     '/proses': { isr: 60 },
-    '/layanan': { isr: 60 },
+    '/layanan': { isr: { expiration: 60, allowQuery: ['kategori'] } },
     '/layanan/**': { isr: 60 },
     '/project/**': { isr: 60 },
     // The studio is a client-only SPA; its Supabase client never reaches public bundles.
@@ -136,7 +138,9 @@ export default defineNuxtConfig({
       },
     },
     '/admin': { ssr: false, robots: false, headers: { 'Cache-Control': 'private, no-store, max-age=0' } },
-    '/hubungi': { redirect: '/contact' },
+    // Kolaborasi replaced the contact page (navigation 2.0); old links keep working.
+    '/contact': { redirect: { to: '/kolaborasi', statusCode: 301 } },
+    '/hubungi': { redirect: { to: '/kolaborasi', statusCode: 301 } },
     '/api/__sitemap__/**': { cache: { maxAge: 3600 } },
     '/api/site-settings': { cache: { maxAge: 300 } },
   },

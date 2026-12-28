@@ -139,6 +139,16 @@ html.lenis body {
   transform: none;
 }
 
+/* Anchor targets clear the fixed header (navigation 2.0). */
+.site [data-anchor] {
+  scroll-margin-top: calc(6.5 * var(--u));
+}
+
+.site main[tabindex='-1']:focus,
+.site [data-anchor][tabindex='-1']:focus {
+  outline: none;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

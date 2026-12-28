@@ -3,6 +3,7 @@ import { Search } from 'lucide-vue-next'
 import { categoryLabel, PROJECT_CATEGORIES } from '~/utils/project'
 import type { ProjectCategory } from '~/types/database.types'
 import { serializeJsonLd } from '~/utils/structured-data'
+import { WORK_DISCIPLINES, findDiscipline, projectInDiscipline } from '~/utils/navigation'
 
 usePortfolioPageSeo({
   title: 'Karya — Case Study UI/UX, Frontend & Fullstack',
@@ -16,11 +17,30 @@ const nuxtApp = useNuxtApp()
 const siteOrigin = String(useRuntimeConfig().public.siteUrl).replace(/\/+$/, '')
 const { data: projects, error, refresh } = await usePublishedProjects()
 
-const category = ref<string>(typeof route.query.kategori === 'string' ? route.query.kategori : '')
-const style = ref<string>(typeof route.query.gaya === 'string' ? route.query.gaya : '')
-const query = ref<string>(typeof route.query.q === 'string' ? route.query.q : '')
+// `kategori` is a parent discipline (Web & App, Eksperimen, ...). `jenis` is the
+// original project category; old `?kategori=dashboard` links still resolve to it.
+function readFilters() {
+  const kategori = typeof route.query.kategori === 'string' ? route.query.kategori : ''
+  const jenis = typeof route.query.jenis === 'string' ? route.query.jenis : ''
+  const isDiscipline = Boolean(findDiscipline(kategori))
+  return {
+    discipline: isDiscipline ? kategori : '',
+    category: jenis || (isDiscipline ? '' : kategori),
+    style: typeof route.query.gaya === 'string' ? route.query.gaya : '',
+    query: typeof route.query.q === 'string' ? route.query.q : '',
+  }
+}
+const initial = readFilters()
+const discipline = ref<string>(initial.discipline)
+const category = ref<string>(initial.category)
+const style = ref<string>(initial.style)
+const query = ref<string>(initial.query)
 
-const categories = computed(() => PROJECT_CATEGORIES.filter(item => projects.value.some(project => project.category === item.value)))
+const activeDiscipline = computed(() => findDiscipline(discipline.value))
+const inDiscipline = computed(() => activeDiscipline.value
+  ? projects.value.filter(project => projectInDiscipline(project, activeDiscipline.value!))
+  : projects.value)
+const categories = computed(() => PROJECT_CATEGORIES.filter(item => inDiscipline.value.some(project => project.category === item.value)))
 // The most used style tags only, so the chip row stays scannable.
 const styles = computed(() => {
   const counts = new Map<string, number>()
@@ -32,7 +52,7 @@ const styles = computed(() => {
 
 const filtered = computed(() => {
   const needle = query.value.trim().toLocaleLowerCase('id-ID')
-  return projects.value.filter((project) => {
+  return inDiscipline.value.filter((project) => {
     if (category.value && project.category !== category.value) return false
     if (style.value && !project.style_tags?.includes(style.value)) return false
     if (!needle) return true
@@ -51,17 +71,35 @@ const columns = computed(() => {
 })
 const RATIOS = ['4 / 5', '16 / 11', '1 / 1', '16 / 11', '4 / 5']
 
-const hasFilter = computed(() => Boolean(category.value || style.value || query.value))
+const hasFilter = computed(() => Boolean(discipline.value || category.value || style.value || query.value))
 
 function reset() {
+  discipline.value = ''
   category.value = ''
   style.value = ''
   query.value = ''
 }
 
-watch([category, style, query], ([kategori, gaya, q]) => {
-  router.replace({ query: { ...(kategori ? { kategori } : {}), ...(gaya ? { gaya } : {}), ...(q ? { q } : {}) } })
+function pickDiscipline(slug: string) {
+  discipline.value = discipline.value === slug ? '' : slug
+  category.value = ''
+}
+
+watch([discipline, category, style, query], ([kategori, jenis, gaya, q]) => {
+  // Only while this page is current: never rewrite the URL of the page we leave for.
+  if (router.currentRoute.value.path !== '/karya') return
+  router.replace({ query: { ...(kategori ? { kategori } : {}), ...(jenis ? { jenis } : {}), ...(gaya ? { gaya } : {}), ...(q ? { q } : {}) } })
   nextTick(() => nuxtApp.$motion?.refresh())
+})
+
+// Navigation links change the query while this page stays mounted.
+watch(() => route.query, () => {
+  if (route.path !== '/karya') return
+  const next = readFilters()
+  discipline.value = next.discipline
+  category.value = next.category
+  style.value = next.style
+  query.value = next.query
 })
 
 const root = ref<HTMLElement | null>(null)
@@ -117,16 +155,33 @@ useHead(() => ({
           <input v-model="query" type="search" placeholder="Cari project, stack, atau topik..." autocomplete="off">
         </label>
 
-        <div class="filters__row" role="group" aria-label="Kategori">
-          <span class="label filters__label">Kategori</span>
-          <button type="button" class="chip" :aria-pressed="!category" @click="category = ''">
+        <div class="filters__row" role="group" aria-label="Disiplin">
+          <span class="label filters__label">Disiplin</span>
+          <button type="button" class="chip" :aria-pressed="!discipline" @click="pickDiscipline('')">
             Semua
+          </button>
+          <button
+            v-for="item in WORK_DISCIPLINES"
+            :key="item.slug"
+            type="button"
+            class="chip"
+            :aria-pressed="discipline === item.slug"
+            @click="pickDiscipline(item.slug)"
+          >
+            {{ item.label }}
+          </button>
+        </div>
+
+        <div v-if="categories.length" class="filters__row" role="group" aria-label="Jenis karya">
+          <span class="label filters__label">Jenis</span>
+          <button type="button" class="chip chip--alt" :aria-pressed="!category" @click="category = ''">
+            Semua jenis
           </button>
           <button
             v-for="item in categories"
             :key="item.value"
             type="button"
-            class="chip"
+            class="chip chip--alt"
             :aria-pressed="category === item.value"
             @click="category = category === item.value ? '' : (item.value as ProjectCategory)"
           >
@@ -171,6 +226,15 @@ useHead(() => ({
         <p class="p-m muted">
           Project baru akan muncul di sini segera setelah dirilis.
         </p>
+      </div>
+      <div v-else-if="activeDiscipline && !inDiscipline.length" class="empty">
+        <h2 class="title-m">
+          Belum ada karya {{ activeDiscipline.label }} <span class="alt">yang dipublikasikan.</span>
+        </h2>
+        <p class="p-m muted">
+          Kategori ini sudah disiapkan. Karya akan tampil di sini setelah dirilis; sementara itu, jelajahi kategori lain.
+        </p>
+        <SiteButton label="Lihat semua karya" variant="pink" @click="reset" />
       </div>
       <div v-else-if="!filtered.length" class="empty">
         <h2 class="title-m">
