@@ -29,9 +29,9 @@ export function buildContentSecurityPolicy({ supabaseUrl, siteUrl, scriptHashes 
     "form-action 'self'",
     ['script-src', "'self'", ...scriptHashes].join(' '),
     "script-src-attr 'none'",
-    // Studio fonts still come from Fontshare and Google (composables/useAdminFonts.ts).
-    "style-src 'self' 'unsafe-inline' https://api.fontshare.com https://fonts.googleapis.com",
-    "font-src 'self' data: https://cdn.fontshare.com https://fonts.gstatic.com",
+    // Every font, studio included, is self-hosted by @nuxt/fonts (ADR-004, ADR-010).
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self' data:",
     "img-src 'self' data: blob: https:",
     "media-src 'self' blob: https:",
     ['connect-src', "'self'", ...supabaseOrigins].join(' '),

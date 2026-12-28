@@ -103,6 +103,15 @@ Lihat docs/PERSONAL_BRAND.md.
 - [x] Lighthouse production setelah deploy (performance & SEO > 90) — mobile 96 / SEO 100, desktop 97 / SEO 100.
 - [ ] Tinjau ulang copy hero/section yang diringkas untuk judul besar.
 
+## Redesign admin studio — 22 Desember 2026
+
+- [x] PR 1: token tema, shell, Ringkasan dengan grafik SVG, Projects.
+- [x] PR 2: Login, form project, Project baru/Edit, SEO, Media, Pengaturan, modal, toast, command palette.
+- [x] Hapus jembatan remap warna lama dan font admin eksternal (CSP font/style hanya `'self'`).
+- [x] Typecheck, 43 unit test, build produksi, browser desktop/mobile, gelap/terang.
+- [ ] Terapkan migration `202611020009_project_click_daily.sql` di Supabase production (grafik tren klik).
+- [ ] Uji alur berlogin di preview Vercel: simpan project, upload thumbnail/media, simpan pengaturan.
+
 ## Navigasi 2.0 — 28 Desember 2026
 
 - [x] Konfigurasi navigasi bertipe + test pencocokan route (`tests/navigation.test.ts`).

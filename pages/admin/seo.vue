@@ -2,9 +2,13 @@
 import AdminIcon from '~/components/admin/AdminIcon.vue'
 import type { Database, Project } from '~/types/database.types'
 import { analyzeSeoQuality } from '~/utils/seo'
+import ABadge from '~/components/admin/ui/ABadge.vue'
+import AStat from '~/components/admin/ui/AStat.vue'
+import ADonut from '~/components/admin/charts/ADonut.vue'
+import { gradeTone, type SeoGrade } from '~/utils/admin-stats'
 
 definePageMeta({ middleware: 'admin', layout: 'admin' })
-useSeoMeta({ title: 'SEO Health Center — Studio Admin Hygione Darriyan', robots: 'noindex, nofollow' })
+useSeoMeta({ title: 'SEO — Studio Hygione Darriyan', robots: 'noindex, nofollow' })
 
 const client = useSupabaseClient<Database>()
 const searchQuery = ref('')
@@ -40,11 +44,29 @@ const seoReport = computed(() => {
   const gradeACount = analyzed.filter(item => item.analysis.grade === 'A').length
   const needsAttention = analyzed.filter(item => item.analysis.score < 75)
 
-  return { total, avgScore, gradeACount, needsAttention, analyzed }
+  const grades = (['A', 'B', 'C', 'D'] as SeoGrade[]).map(grade => ({
+    grade,
+    count: analyzed.filter(item => item.analysis.grade === grade).length,
+  }))
+
+  return { total, avgScore, gradeACount, needsAttention, analyzed, grades }
 })
 
+const filters = computed(() => [
+  { id: 'all' as const, label: 'Semua', count: seoReport.value.total },
+  { id: 'needs_attention' as const, label: 'Perlu perhatian', count: seoReport.value.needsAttention.length },
+  { id: 'grade_a' as const, label: 'Grade A', count: seoReport.value.gradeACount },
+])
+
+const gradeColors: Record<SeoGrade, string> = {
+  A: 'var(--a-cyan)',
+  B: 'var(--a-accent)',
+  C: 'var(--a-amber)',
+  D: 'var(--a-rose)',
+}
+
 const filteredProjects = computed(() => {
-  let list = seoReport.value.analyzed
+  let list = [...seoReport.value.analyzed].sort((a, b) => a.analysis.score - b.analysis.score)
 
   if (selectedFilter.value === 'needs_attention') {
     list = list.filter(item => item.analysis.score < 75)
@@ -69,305 +91,406 @@ const filteredProjects = computed(() => {
 const infraChecks = [
   {
     id: 'ssr',
-    label: 'SSR Hydration',
-    description: 'Seluruh HTML dirender di server sebelum dikirim ke bot pencari.',
+    icon: 'database',
+    label: 'Render di server',
+    description: 'HTML lengkap dirender di server sebelum sampai ke mesin pencari.',
   },
   {
     id: 'sitemap',
-    label: 'Sitemap Dinamis',
+    icon: 'sitemap',
+    label: 'Sitemap dinamis',
     description: 'Slug project published terdaftar otomatis di /sitemap.xml.',
   },
   {
     id: 'og',
-    label: 'Open Graph & Twitter',
-    description: 'Kartu share multimedia kaya untuk WhatsApp, Twitter, dan LinkedIn.',
+    icon: 'image',
+    label: 'Open Graph',
+    description: 'Kartu pratinjau saat dibagikan ke WhatsApp, X, dan LinkedIn.',
   },
   {
     id: 'schema',
-    label: 'JSON-LD Schema.org',
-    description: 'Structured data CreativeWork terpasang di tiap halaman project.',
+    icon: 'code',
+    label: 'Structured data',
+    description: 'JSON-LD CreativeWork dan Person di halaman project dan profil.',
   },
 ]
 </script>
 
 <template>
-  <div class="space-y-8">
-    <!-- Page Header -->
-    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-5 border-b border-ink/10 pb-6">
+  <div class="a-page">
+    <header class="a-page-head">
       <div>
-        <div class="inline-flex items-center gap-2 rounded-full bg-ink/5 border border-ink/10 px-3 py-1 font-mono text-[0.68rem] font-bold text-mute uppercase tracking-widest">
-          <AdminIcon name="seo" size="12" />
-          <span>Search Engine Optimization</span>
-        </div>
-        <h1 class="mt-2.5 font-display text-3xl sm:text-4xl font-bold text-ink tracking-tight">
-          SEO Health Center
-        </h1>
-        <p class="mt-1 font-sans text-xs sm:text-sm text-mute">
-          Audit kualitas konten dan metadata project. Skor ini adalah panduan internal; status indeks, impresi, dan klik perlu diperiksa di Google Search Console.
-        </p>
+        <p class="a-eyebrow">Kualitas konten</p>
+        <h1 class="a-title">Kesehatan <em>SEO</em></h1>
+        <p class="a-lede">Audit judul, deskripsi, panjang konten, dan topik tiap project. Ini panduan internal — status indeks dan klik tetap dicek di Google Search Console.</p>
       </div>
-
-      <a
-        href="/sitemap.xml"
-        target="_blank"
-        rel="noopener"
-        class="inline-flex items-center gap-2 rounded-xl bg-white hover:bg-ink/5 border border-ink/15 px-4 py-2.5 font-mono text-xs font-semibold text-ink transition-all cursor-pointer shadow-2xs"
-      >
-        <AdminIcon name="sitemap" size="13" />
-        <span>Lihat sitemap.xml</span>
-        <AdminIcon name="external" size="11" class="text-mute" />
+      <a href="/sitemap.xml" target="_blank" rel="noopener" class="a-btn a-btn--ghost">
+        <AdminIcon name="sitemap" size="15" />
+        <span>Buka sitemap.xml</span>
+        <AdminIcon name="external" size="12" />
       </a>
-    </div>
+    </header>
 
-    <!-- Score & Status Metric Cards -->
-    <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-      <div class="rounded-2xl bg-white/90 p-5 border border-ink/10 shadow-2xs space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="font-mono text-[0.68rem] font-bold uppercase tracking-wider text-mute">Skor Rata-Rata</span>
-          <div class="size-7 rounded-lg bg-amber-50 border border-amber-200/80 flex items-center justify-center text-amber-600">
-            <AdminIcon name="seo" size="14" />
-          </div>
+    <div class="seo__stats">
+      <AStat label="Skor rata-rata" :value="seoReport.avgScore" suffix="/100" :hint="`Dari ${seoReport.total} project`">
+        <template #icon><AdminIcon name="seo" size="15" /></template>
+        <div class="seo__bar" role="img" :aria-label="`Skor rata-rata ${seoReport.avgScore} dari 100`">
+          <span :style="{ width: `${seoReport.avgScore}%` }" />
         </div>
-        <div class="flex items-baseline gap-1">
-          <p class="font-display text-3xl font-bold" :class="seoReport.avgScore >= 80 ? 'text-emerald-600' : 'text-amber-600'">
-            {{ seoReport.avgScore }}
-          </p>
-          <span class="font-mono text-xs text-mute">/ 100</span>
+      </AStat>
+      <AStat label="Grade A" :value="seoReport.gradeACount" hint="Semua pemeriksaan utama lolos">
+        <template #icon><AdminIcon name="check-circle" size="15" /></template>
+      </AStat>
+      <AStat label="Perlu perhatian" :value="seoReport.needsAttention.length" hint="Skor di bawah 75">
+        <template #icon><AdminIcon name="alert" size="15" /></template>
+      </AStat>
+      <div class="a-card seo__dist">
+        <span class="a-eyebrow">Sebaran grade</span>
+        <div class="seo__dist-body">
+          <ADonut
+            :segments="seoReport.grades.map(g => ({ label: `Grade ${g.grade}`, value: g.count, color: gradeColors[g.grade] }))"
+            :size="76"
+            :label="`Sebaran grade SEO dari ${seoReport.total} project`"
+          />
+          <ul class="seo__legend">
+            <li v-for="g in seoReport.grades" :key="g.grade">
+              <span class="seo__swatch" :style="{ background: gradeColors[g.grade] }" />
+              <span>{{ g.grade }}</span>
+              <span class="a-num">{{ g.count }}</span>
+            </li>
+          </ul>
         </div>
-        <p class="font-mono text-[0.65rem] text-mute">Dibobotkan dari {{ seoReport.total }} project</p>
-      </div>
-
-      <div class="rounded-2xl bg-white/90 p-5 border border-ink/10 shadow-2xs space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="font-mono text-[0.68rem] font-bold uppercase tracking-wider text-emerald-800">Grade A (Optimal)</span>
-          <div class="size-7 rounded-lg bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-600">
-            <AdminIcon name="check-circle" size="14" />
-          </div>
-        </div>
-        <p class="font-display text-3xl font-bold text-emerald-600">{{ seoReport.gradeACount }}</p>
-        <p class="font-mono text-[0.65rem] text-mute">Memenuhi seluruh standar Google SERP</p>
-      </div>
-
-      <div class="rounded-2xl bg-white/90 p-5 border border-ink/10 shadow-2xs space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="font-mono text-[0.68rem] font-bold uppercase tracking-wider text-amber-800">Perlu Optimasi</span>
-          <div class="size-7 rounded-lg bg-amber-50 border border-amber-200/80 flex items-center justify-center text-amber-600">
-            <AdminIcon name="alert" size="14" />
-          </div>
-        </div>
-        <p class="font-display text-3xl font-bold text-amber-600">{{ seoReport.needsAttention.length }}</p>
-        <p class="font-mono text-[0.65rem] text-mute">Skor di bawah 75 / 100</p>
-      </div>
-
-      <div class="rounded-2xl bg-white/90 p-5 border border-ink/10 shadow-2xs space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="font-mono text-[0.68rem] font-bold uppercase tracking-wider text-mute">Index Crawler</span>
-          <div class="size-7 rounded-lg bg-emerald-50 border border-emerald-200/80 flex items-center justify-center text-emerald-600">
-            <AdminIcon name="globe" size="14" />
-          </div>
-        </div>
-        <p class="font-display text-2xl font-bold text-emerald-600 tracking-tight">Perlu verifikasi</p>
-        <p class="font-mono text-[0.65rem] text-mute">Cek indeks di Search Console</p>
       </div>
     </div>
 
-    <!-- Technical Infrastructure SEO Checklist -->
-    <div class="rounded-2xl bg-white/95 border border-ink/10 shadow-2xs overflow-hidden">
-      <div class="px-6 py-5 border-b border-ink/10 flex items-center gap-3">
-        <div class="size-8 rounded-lg bg-ink/5 border border-ink/10 flex items-center justify-center text-ink/70">
-          <AdminIcon name="database" size="15" />
-        </div>
+    <section class="a-card">
+      <div class="seo__table-head">
         <div>
-          <h2 class="font-display text-lg font-bold text-ink">Infrastruktur SEO & Arsitektur Mesin Pencari</h2>
-          <p class="font-mono text-[0.68rem] text-mute">Fitur yang dikonfigurasi. Verifikasi respons production; daftar ini bukan hasil audit otomatis.</p>
+          <h2 class="a-section__title">Audit per project</h2>
+          <p class="a-section__desc">Diurutkan dari skor terendah, supaya yang paling butuh perbaikan ada di atas.</p>
         </div>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-px bg-ink/5">
-        <div
-          v-for="check in infraChecks"
-          :key="check.id"
-          class="bg-white/95 p-5 flex items-start gap-3.5"
-        >
-          <div class="size-8 shrink-0 rounded-xl flex items-center justify-center mt-0.5 bg-ink/5 text-ink/70 border border-ink/10"
-          >
-            <AdminIcon name="globe" size="14" />
-          </div>
-          <div>
-            <p class="font-mono text-xs font-bold text-ink uppercase tracking-wider">{{ check.label }}</p>
-            <p class="font-sans text-xs text-mute mt-0.5">{{ check.description }}</p>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Per-Project SEO Audit Table -->
-    <div class="rounded-2xl bg-white/95 border border-ink/10 shadow-2xs overflow-hidden">
-      <!-- Table Header + Controls -->
-      <div class="px-6 py-5 border-b border-ink/10 space-y-3">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <h2 class="font-display text-lg font-bold text-ink">Audit Kualitas SEO per Project</h2>
-            <p class="font-mono text-[0.68rem] text-mute">Analisa metrik judul, deskripsi, panjang konten, dan kata kunci tiap karya.</p>
-          </div>
-
-          <!-- Filter Segmented Control -->
-          <div class="flex items-center rounded-xl bg-ink/5 p-1 font-mono text-xs">
+        <div class="seo__controls">
+          <label class="a-searchbox seo__search">
+            <AdminIcon name="search" size="15" />
+            <span class="sr-only">Cari project</span>
+            <input v-model="searchQuery" type="search" placeholder="Cari project atau topik">
+          </label>
+          <div class="a-seg" role="group" aria-label="Filter audit">
             <button
+              v-for="f in filters"
+              :key="f.id"
               type="button"
-              class="rounded-lg px-3 py-1.5 font-bold transition-all cursor-pointer"
-              :class="selectedFilter === 'all' ? 'bg-ink text-paper shadow-2xs' : 'text-mute hover:text-ink'"
-              @click="selectedFilter = 'all'"
+              :aria-pressed="selectedFilter === f.id"
+              @click="selectedFilter = f.id"
             >
-              Semua ({{ seoReport.total }})
-            </button>
-            <button
-              type="button"
-              class="rounded-lg px-3 py-1.5 font-bold transition-all cursor-pointer"
-              :class="selectedFilter === 'needs_attention' ? 'bg-amber-600 text-white shadow-2xs' : 'text-mute hover:text-ink'"
-              @click="selectedFilter = 'needs_attention'"
-            >
-              Perlu Optimasi ({{ seoReport.needsAttention.length }})
-            </button>
-            <button
-              type="button"
-              class="rounded-lg px-3 py-1.5 font-bold transition-all cursor-pointer"
-              :class="selectedFilter === 'grade_a' ? 'bg-emerald-600 text-white shadow-2xs' : 'text-mute hover:text-ink'"
-              @click="selectedFilter = 'grade_a'"
-            >
-              Grade A ({{ seoReport.gradeACount }})
+              {{ f.label }} <span class="seo__count a-num">{{ f.count }}</span>
             </button>
           </div>
         </div>
-
-        <!-- Search -->
-        <div class="relative max-w-sm">
-          <AdminIcon name="search" size="13" class="absolute left-3 top-1/2 -translate-y-1/2 text-mute" />
-          <input
-            v-model="searchQuery"
-            type="search"
-            class="field !min-h-9 pl-8 font-mono text-xs !rounded-xl !w-full"
-            placeholder="Cari project atau keyword..."
-          >
-        </div>
       </div>
 
-      <!-- Loading -->
-      <div v-if="status === 'pending'" class="p-10 text-center font-mono text-xs text-mute animate-pulse">
-        Menganalisa data SEO…
+      <div v-if="status === 'pending'" class="a-empty"><p>Menganalisis project…</p></div>
+
+      <div v-else-if="filteredProjects.length === 0" class="a-empty">
+        <span class="a-empty__icon"><AdminIcon name="search" size="18" /></span>
+        <p class="a-empty__title">Tidak ada yang cocok</p>
+        <p>Coba ubah filter atau kata pencarian.</p>
       </div>
 
-      <!-- Table Content -->
-      <div v-else class="overflow-x-auto">
-        <table class="w-full min-w-[700px] border-collapse text-left font-sans text-sm">
+      <div v-else class="a-table-wrap">
+        <table class="a-table seo__table">
           <thead>
-            <tr class="border-b border-ink/10 font-mono text-[0.68rem] uppercase tracking-wider text-mute bg-ink/[0.02]">
-              <th class="py-3.5 px-5">Project</th>
-              <th class="py-3.5 px-4 text-center">Skor & Grade</th>
-              <th class="py-3.5 px-4">Target Keyword</th>
-              <th class="py-3.5 px-4">Kel. Konten</th>
-              <th class="py-3.5 px-4">Diagnosa Audit</th>
-              <th class="py-3.5 px-4 text-right">Aksi</th>
+            <tr>
+              <th>Project</th>
+              <th>Skor</th>
+              <th>Topik utama</th>
+              <th>Konten</th>
+              <th>Temuan</th>
+              <th class="seo__end"><span class="sr-only">Aksi</span></th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-ink/8">
-            <tr
-              v-for="{ project, analysis } in filteredProjects"
-              :key="project.id"
-              class="hover:bg-ink/[0.015] transition-colors"
-            >
-              <!-- Project Title & Slug -->
-              <td class="py-4 px-5">
-                <div class="space-y-0.5 max-w-[220px]">
-                  <NuxtLink
-                    :to="`/admin/projects/${project.id}/edit?tab=seo`"
-                    class="font-display font-bold text-ink hover:text-signal transition-colors block truncate text-sm"
-                    :title="project.title"
+          <tbody>
+            <tr v-for="{ project, analysis } in filteredProjects" :key="project.id">
+              <td>
+                <NuxtLink :to="`/admin/projects/${project.id}/edit?tab=seo`" class="seo__name" :title="project.title">{{ project.title }}</NuxtLink>
+                <span class="seo__slug a-mono">/{{ project.slug }}</span>
+              </td>
+              <td>
+                <ABadge :tone="gradeTone(analysis.grade as SeoGrade)">{{ analysis.score }} · {{ analysis.grade }}</ABadge>
+              </td>
+              <td>
+                <template v-if="project.focus_keyword">
+                  <p class="seo__kw" :title="project.focus_keyword">{{ project.focus_keyword }}</p>
+                  <p class="seo__sub">{{ analysis.keywordCount ?? 0 }}× muncul</p>
+                </template>
+                <span v-else class="seo__sub">Belum diatur</span>
+              </td>
+              <td>
+                <p class="seo__kw a-num">{{ analysis.wordCount }} kata</p>
+                <p :class="['seo__sub', analysis.wordCount >= 300 ? 'is-ok' : 'is-warn']">{{ analysis.wordCount >= 300 ? 'Memadai' : 'Terlalu singkat' }}</p>
+              </td>
+              <td>
+                <ul v-if="analysis.auditItems.some(a => a.status !== 'pass')" class="seo__issues">
+                  <li
+                    v-for="issue in analysis.auditItems.filter(a => a.status !== 'pass').slice(0, 2)"
+                    :key="issue.id"
+                    :class="`is-${issue.status}`"
                   >
-                    {{ project.title }}
-                  </NuxtLink>
-                  <span class="font-mono text-[0.68rem] text-mute block truncate">/project/{{ project.slug }}</span>
-                </div>
+                    <AdminIcon name="alert" size="12" />
+                    <span>{{ issue.message }}</span>
+                  </li>
+                </ul>
+                <span v-else class="seo__sub is-ok">Semua pemeriksaan lolos</span>
               </td>
-
-              <!-- SEO Score Badge -->
-              <td class="py-4 px-4 text-center">
-                <div class="inline-flex flex-col items-center gap-0.5">
-                  <span
-                    class="rounded-md px-2.5 py-0.5 font-mono text-xs font-bold border"
-                    :class="analysis.colorClass"
-                  >
-                    {{ analysis.score }} / 100
-                  </span>
-                  <span class="font-mono text-[0.62rem] text-mute uppercase">
-                    Grade {{ analysis.grade }}
-                  </span>
-                </div>
-              </td>
-
-              <!-- Target Keyword & Occurrences -->
-              <td class="py-4 px-4">
-                <div v-if="project.focus_keyword" class="space-y-0.5">
-                  <p class="font-mono text-xs text-ink truncate max-w-[160px]" :title="project.focus_keyword">
-                    {{ project.focus_keyword }}
-                  </p>
-                  <p class="font-mono text-[0.68rem] text-mute">
-                    {{ analysis.keywordCount ?? 0 }} kemunculan
-                  </p>
-                </div>
-                <span v-else class="font-mono text-[0.68rem] text-mute italic">Belum diatur</span>
-              </td>
-
-              <!-- Word Count -->
-              <td class="py-4 px-4">
-                <div>
-                  <p class="font-mono text-xs text-ink font-bold">{{ analysis.wordCount }} kata</p>
-                  <p class="font-mono text-[0.68rem]" :class="analysis.wordCount >= 300 ? 'text-emerald-600' : 'text-amber-600'">
-                    {{ analysis.wordCount >= 300 ? 'Memadai' : 'Terlalu singkat' }}
-                  </p>
-                </div>
-              </td>
-
-              <!-- Diagnosis Issues -->
-              <td class="py-4 px-4">
-                <div class="space-y-1 max-w-[240px]">
-                  <template v-for="issue in analysis.auditItems.filter(a => a.status !== 'pass').slice(0, 2)" :key="issue.id">
-                    <div
-                      class="flex items-start gap-1.5 rounded-lg px-2 py-1 font-mono text-[0.65rem] leading-tight"
-                      :class="issue.status === 'warning' ? 'bg-amber-50 text-amber-900' : 'bg-rose-50 text-rose-900'"
-                    >
-                      <AdminIcon name="alert" size="11" class="mt-px shrink-0" />
-                      <span class="line-clamp-2">{{ issue.message }}</span>
-                    </div>
-                  </template>
-                  <span
-                    v-if="analysis.auditItems.filter(a => a.status === 'pass').length === analysis.auditItems.length"
-                    class="inline-flex items-center gap-1 font-mono text-[0.68rem] text-emerald-700"
-                  >
-                    <AdminIcon name="check" size="11" />
-                    <span>Semua cek lolos</span>
-                  </span>
-                </div>
-              </td>
-
-              <!-- Action Button -->
-              <td class="py-4 px-4 text-right whitespace-nowrap">
-                <NuxtLink
-                  :to="`/admin/projects/${project.id}/edit`"
-                  class="inline-flex items-center gap-1.5 rounded-lg bg-signal/10 hover:bg-signal hover:text-ink text-ink font-bold px-3 py-1.5 font-mono text-[0.7rem] uppercase transition-all"
-                >
-                  <AdminIcon name="seo" size="11" />
-                  <span>Optimasi</span>
+              <td class="seo__end">
+                <NuxtLink :to="`/admin/projects/${project.id}/edit?tab=seo`" class="a-btn a-btn--ghost a-btn--sm">
+                  <span>Perbaiki</span>
+                  <AdminIcon name="arrow-right" size="13" />
                 </NuxtLink>
               </td>
             </tr>
           </tbody>
         </table>
+      </div>
+    </section>
 
-        <div v-if="filteredProjects.length === 0" class="p-12 text-center font-mono text-xs text-mute">
-          Tidak ada project yang cocok dengan filter aktif.
+    <section class="a-card a-section">
+      <div class="a-section__head">
+        <div>
+          <h2 class="a-section__title">Fondasi teknis</h2>
+          <p class="a-section__desc">Fitur yang terpasang di situs. Daftar ini bukan hasil pemeriksaan otomatis — verifikasi respons production bila ada perubahan.</p>
         </div>
       </div>
-    </div>
+      <ul class="seo__infra">
+        <li v-for="check in infraChecks" :key="check.id">
+          <span class="seo__infra-icon"><AdminIcon :name="check.icon" size="15" /></span>
+          <div>
+            <p class="seo__infra-label">{{ check.label }}</p>
+            <p class="a-hint">{{ check.description }}</p>
+          </div>
+        </li>
+      </ul>
+    </section>
   </div>
 </template>
+
+<style scoped>
+.seo__stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+}
+
+@media (min-width: 1100px) {
+  .seo__stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .seo__dist {
+    grid-column: auto;
+  }
+}
+
+.seo__bar {
+  height: 0.375rem;
+  margin-top: 0.35rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--a-surface-2);
+}
+
+.seo__bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--a-accent);
+}
+
+.seo__dist {
+  grid-column: span 2 / span 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.1rem 1.2rem 1rem;
+}
+
+.seo__dist-body {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.seo__legend {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 0.3rem 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  color: var(--a-text-2);
+}
+
+.seo__legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.seo__legend .a-num {
+  color: var(--a-text);
+  font-weight: 600;
+}
+
+.seo__swatch {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 0.15rem;
+}
+
+.seo__table-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.25rem 1rem;
+  border-bottom: 1px solid var(--a-border);
+}
+
+.seo__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.seo__search {
+  flex: 1 1 14rem;
+}
+
+.seo__count {
+  color: var(--a-muted);
+}
+
+.seo__table {
+  min-width: 880px;
+}
+
+.seo__end {
+  text-align: right !important;
+  white-space: nowrap;
+}
+
+.seo__name {
+  display: block;
+  max-width: 15rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  color: var(--a-text);
+  text-decoration: none;
+}
+
+.seo__name:hover {
+  color: var(--a-accent-text);
+}
+
+.seo__slug {
+  display: block;
+  max-width: 15rem;
+  margin-top: 0.15rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--a-muted);
+}
+
+.seo__kw {
+  max-width: 11rem;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--a-text);
+}
+
+.seo__sub {
+  margin: 0.15rem 0 0;
+  font-size: 0.76rem;
+  color: var(--a-muted);
+}
+
+.seo__sub.is-ok { color: var(--a-cyan-text); }
+.seo__sub.is-warn { color: var(--a-amber-text); }
+
+.seo__issues {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  max-width: 17rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.seo__issues li {
+  display: flex;
+  gap: 0.4rem;
+  font-size: 0.76rem;
+  line-height: 1.4;
+  color: var(--a-text-2);
+}
+
+.seo__issues li > :deep(svg) {
+  flex: none;
+  margin-top: 0.1rem;
+}
+
+.seo__issues li.is-warning > :deep(svg) { color: var(--a-amber); }
+.seo__issues li.is-fail > :deep(svg) { color: var(--a-rose); }
+
+.seo__issues span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.seo__infra {
+  display: grid;
+  gap: 1rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  .seo__infra {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.seo__infra li {
+  display: flex;
+  gap: 0.8rem;
+}
+
+.seo__infra-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 0.65rem;
+  background: var(--a-surface-2);
+  color: var(--a-accent-text);
+}
+
+.seo__infra-label {
+  margin: 0 0 0.15rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--a-text);
+}
+</style>

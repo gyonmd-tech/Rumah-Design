@@ -2,6 +2,7 @@
 import AdminIcon from '~/components/admin/AdminIcon.vue'
 import type { Database, Project } from '~/types/database.types'
 
+const { theme } = useAdminTheme()
 const isOpen = ref(false)
 const query = ref('')
 const selectedIndex = ref(0)
@@ -9,7 +10,8 @@ const inputRef = ref<HTMLInputElement | null>(null)
 
 const client = useSupabaseClient<Database>()
 
-const { data: projects } = await useAsyncData('command-palette-projects', async () => {
+// Not awaited: the palette must mount (and expose open()) before the list arrives.
+const { data: projects } = useLazyAsyncData('command-palette-projects', async () => {
   try {
     const { data } = await client
       .from('projects')
@@ -33,6 +35,14 @@ interface CommandAction {
 }
 
 const staticActions: CommandAction[] = [
+  {
+    id: 'nav-dashboard',
+    title: 'Ringkasan',
+    subtitle: 'Grafik klik, kesehatan SEO, dan komposisi karya',
+    iconName: 'dashboard',
+    category: 'Workspace',
+    action: () => navigateTo('/admin'),
+  },
   {
     id: 'nav-projects',
     title: 'Manajemen Projects',
@@ -194,98 +204,236 @@ defineExpose({
 
 <template>
   <Teleport to="body">
-    <Transition
-      enter-active-class="transition duration-150 ease-out"
-      enter-from-class="opacity-0 scale-98"
-      enter-to-class="opacity-100 scale-100"
-      leave-active-class="transition duration-100 ease-in"
-      leave-from-class="opacity-100 scale-100"
-      leave-to-class="opacity-0 scale-98"
-    >
+    <Transition name="cp">
       <div
         v-if="isOpen"
-        class="fixed inset-0 z-50 flex items-start justify-center p-3 sm:p-6 md:pt-24 bg-black/70 backdrop-blur-md font-sans"
+        class="a-scope cp"
+        :data-theme="theme"
         role="dialog"
         aria-modal="true"
+        aria-label="Cari atau jalankan perintah"
         @click.self="closePalette"
       >
-        <div
-          class="w-full max-w-2xl overflow-hidden rounded-2xl bg-[#0b1020] text-[#f5f3ef] shadow-2xl border border-white/[0.12] transform transition-all flex flex-col max-h-[85vh] sm:max-h-[70vh]"
-        >
-          <!-- Search Header Input -->
-          <div class="relative flex items-center border-b border-white/[0.08] px-4 sm:px-5 py-3.5 bg-white/[0.02]">
-            <AdminIcon name="search" size="16" class="text-[#8a8478] mr-3.5" />
+        <div class="cp__panel">
+          <div class="cp__search">
+            <AdminIcon name="search" size="17" />
             <input
               ref="inputRef"
               v-model="query"
               type="text"
-              class="w-full bg-transparent font-sans text-sm sm:text-base text-[#f5f3ef] placeholder-[#8a8478] focus:outline-hidden"
-              placeholder="Cari rute studio, judul project, atau aksi cepat..."
+              aria-label="Cari halaman, project, atau aksi"
+              placeholder="Cari halaman, project, atau aksi…"
             >
-            <button
-              type="button"
-              class="rounded-lg bg-white/[0.08] border border-white/[0.08] px-2 py-0.5 font-mono text-[0.62rem] font-bold text-[#8a8478] uppercase hover:text-white transition-colors cursor-pointer"
-              @click="closePalette"
-            >
-              ESC
-            </button>
+            <button type="button" class="cp__kbd" @click="closePalette">Esc</button>
           </div>
 
-          <!-- Results Scroll Area -->
-          <div class="overflow-y-auto p-2 sm:p-2.5 space-y-1 flex-1">
-            <div v-if="!filteredResults.length" class="py-12 text-center text-[#8a8478] font-mono text-xs">
-              Tidak ada hasil untuk "{{ query }}"
-            </div>
+          <div class="cp__results" role="listbox" aria-label="Hasil">
+            <p v-if="!filteredResults.length" class="cp__empty">Tidak ada hasil untuk “{{ query }}”</p>
 
             <button
               v-for="(item, idx) in filteredResults"
               :key="item.id"
               type="button"
-              class="w-full flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl text-left transition-all cursor-pointer group"
-              :class="idx === selectedIndex ? 'bg-white/[0.1] text-white font-semibold' : 'hover:bg-white/[0.04] text-[#8a8478]'"
+              role="option"
+              :aria-selected="idx === selectedIndex"
+              :class="['cp__item', { 'is-active': idx === selectedIndex }]"
               @mouseenter="selectedIndex = idx"
               @click="executeAction(item)"
             >
-              <div class="flex items-center gap-3 min-w-0">
-                <span
-                  class="flex size-7 shrink-0 items-center justify-center rounded-lg border transition-colors"
-                  :class="idx === selectedIndex ? 'bg-signal/20 border-signal/40 text-signal' : 'bg-white/[0.04] border-white/[0.08] text-[#8a8478] group-hover:text-white'"
-                >
-                  <AdminIcon :name="item.iconName" size="13" />
-                </span>
-                <div class="min-w-0">
-                  <p class="truncate text-xs sm:text-sm font-semibold" :class="idx === selectedIndex ? 'text-white' : 'text-[#f5f3ef]/90'">
-                    {{ item.title }}
-                  </p>
-                  <p v-if="item.subtitle" class="truncate text-[0.68rem] font-mono" :class="idx === selectedIndex ? 'text-[#f5f3ef]/60' : 'text-[#8a8478]'">
-                    {{ item.subtitle }}
-                  </p>
-                </div>
-              </div>
-
-              <div class="shrink-0 flex items-center gap-2">
-                <span
-                  class="rounded-md px-2 py-0.5 font-mono text-[0.6rem] uppercase tracking-wider border"
-                  :class="idx === selectedIndex ? 'bg-white/[0.12] text-white border-white/20' : 'bg-white/[0.04] text-[#8a8478] border-white/[0.06]'"
-                >
-                  {{ item.category }}
-                </span>
-                <span v-if="idx === selectedIndex" class="font-mono text-xs text-signal">↵</span>
-              </div>
+              <span class="cp__icon"><AdminIcon :name="item.iconName" size="14" /></span>
+              <span class="cp__text">
+                <span class="cp__title">{{ item.title }}</span>
+                <span v-if="item.subtitle" class="cp__sub">{{ item.subtitle }}</span>
+              </span>
+              <span class="cp__cat">{{ item.category }}</span>
             </button>
           </div>
 
-          <!-- Footer Hints -->
-          <div class="flex items-center justify-between border-t border-white/[0.08] bg-black/40 px-4 py-2 font-mono text-[0.65rem] text-[#8a8478]">
-            <div class="flex items-center gap-3">
-              <span><kbd class="rounded bg-white/[0.08] border border-white/[0.08] px-1.5 py-0.5 font-bold text-white/70">↑↓</kbd> Navigasi</span>
-              <span><kbd class="rounded bg-white/[0.08] border border-white/[0.08] px-1.5 py-0.5 font-bold text-white/70">↵</kbd> Pilih</span>
-              <span><kbd class="rounded bg-white/[0.08] border border-white/[0.08] px-1.5 py-0.5 font-bold text-white/70">ESC</kbd> Tutup</span>
-            </div>
-            <span class="hidden sm:inline">Hygione Darriyan Command Studio</span>
+          <div class="cp__foot">
+            <span><kbd class="cp__kbd">↑↓</kbd> pilih</span>
+            <span><kbd class="cp__kbd">↵</kbd> buka</span>
+            <span><kbd class="cp__kbd">Esc</kbd> tutup</span>
           </div>
         </div>
       </div>
     </Transition>
   </Teleport>
 </template>
+
+<style scoped>
+.cp {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 0.75rem;
+  background: rgb(5 7 15 / 0.6);
+  backdrop-filter: blur(6px);
+}
+
+@media (min-width: 768px) {
+  .cp {
+    padding-top: 6rem;
+  }
+}
+
+.cp__panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 40rem;
+  max-height: min(70vh, 34rem);
+  overflow: hidden;
+  border: 1px solid var(--a-border-strong);
+  border-radius: 1rem;
+  background: var(--a-surface);
+  box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.55);
+}
+
+.cp__search {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--a-border);
+  color: var(--a-muted);
+}
+
+.cp__search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--a-text);
+  font: inherit;
+  font-size: 1rem;
+  outline: none;
+}
+
+.cp__search input::placeholder {
+  color: var(--a-muted);
+}
+
+.cp__kbd {
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--a-border);
+  border-radius: 0.35rem;
+  background: var(--a-surface-2);
+  color: var(--a-text-2);
+  font: inherit;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.cp__results {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.4rem;
+}
+
+.cp__empty {
+  margin: 0;
+  padding: 2.5rem 1rem;
+  text-align: center;
+  font-size: 0.88rem;
+  color: var(--a-muted);
+}
+
+.cp__item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.55rem 0.65rem;
+  border: 0;
+  border-radius: 0.65rem;
+  background: transparent;
+  color: var(--a-text-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cp__item.is-active {
+  background: var(--a-accent-soft);
+  color: var(--a-text);
+}
+
+.cp__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: 0.55rem;
+  background: var(--a-surface-2);
+  color: var(--a-muted);
+}
+
+.cp__item.is-active .cp__icon {
+  background: var(--a-accent);
+  color: var(--a-on-accent);
+}
+
+.cp__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cp__title,
+.cp__sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cp__title {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--a-text);
+}
+
+.cp__sub {
+  font-size: 0.75rem;
+  color: var(--a-muted);
+}
+
+.cp__cat {
+  flex: none;
+  font-size: 0.72rem;
+  color: var(--a-muted);
+}
+
+.cp__foot {
+  display: flex;
+  gap: 1rem;
+  padding: 0.6rem 1rem;
+  border-top: 1px solid var(--a-border);
+  font-size: 0.75rem;
+  color: var(--a-muted);
+}
+
+.cp-enter-active,
+.cp-leave-active {
+  transition: opacity 150ms ease;
+}
+
+.cp-enter-active .cp__panel,
+.cp-leave-active .cp__panel {
+  transition: transform 150ms ease;
+}
+
+.cp-enter-from,
+.cp-leave-to {
+  opacity: 0;
+}
+
+.cp-enter-from .cp__panel,
+.cp-leave-to .cp__panel {
+  transform: translateY(-6px) scale(0.985);
+}
+</style>

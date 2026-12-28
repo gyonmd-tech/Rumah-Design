@@ -1,23 +1,25 @@
 <script setup lang="ts">
 import AdminIcon from '~/components/admin/AdminIcon.vue'
 import type { Database } from '~/types/database.types'
+import '~/assets/css/admin.css'
 
 definePageMeta({ layout: false })
-useAdminFonts()
-useSeoMeta({ title: 'Studio Portal Login — Hygione Darriyan', robots: 'noindex, nofollow' })
+useSeoMeta({ title: 'Masuk — Studio Hygione Darriyan', robots: 'noindex, nofollow' })
 
 const route = useRoute()
 const client = useSupabaseClient<Database>()
+const { theme, toggleTheme } = useAdminTheme()
 const email = ref('')
 const password = ref('')
 const showPassword = ref(false)
 const busy = ref(false)
-const errorMessage = ref(route.query.error === 'forbidden' ? 'Akun Anda belum didaftarkan sebagai Admin di database.' : '')
-const isForbidden = computed(() => errorMessage.value.includes('admin') || errorMessage.value.includes('whitelist') || route.query.error === 'forbidden')
+const errorMessage = ref(route.query.error === 'forbidden' ? 'Akun ini belum terdaftar sebagai admin studio.' : '')
+const isForbidden = ref(route.query.error === 'forbidden')
 
 async function login() {
   busy.value = true
   errorMessage.value = ''
+  isForbidden.value = false
 
   const { error } = await client.auth.signInWithPassword({
     email: email.value.trim(),
@@ -25,7 +27,7 @@ async function login() {
   })
 
   if (error) {
-    errorMessage.value = 'Email atau kata sandi tidak cocok dengan data Supabase Auth.'
+    errorMessage.value = 'Email atau kata sandi tidak cocok.'
     busy.value = false
     return
   }
@@ -33,155 +35,117 @@ async function login() {
   const { data: isAdmin, error: adminError } = await client.rpc('is_admin')
   if (adminError || !isAdmin) {
     await client.auth.signOut()
-    errorMessage.value = 'Akun Supabase Anda belum memiliki hak akses Admin (User ID belum terdaftar di tabel public.admin_users).'
+    errorMessage.value = 'Login berhasil, tetapi akun ini belum punya akses admin.'
+    isForbidden.value = true
     busy.value = false
     return
   }
 
   const next = typeof route.query.next === 'string' && route.query.next.startsWith('/admin/')
     ? route.query.next
-    : '/admin/projects'
+    : '/admin'
   await navigateTo(next)
 }
 </script>
 
 <template>
-  <main class="min-h-screen bg-[#edeae4] text-ink font-body selection:bg-signal selection:text-ink lg:grid lg:grid-cols-2">
-    <!-- Left: Dark Visual Panel -->
-    <section class="relative hidden lg:flex lg:flex-col lg:justify-between overflow-hidden bg-[#0d0c0b] p-12">
-      <!-- Ambient Background -->
-      <div class="absolute inset-0 bg-[radial-gradient(ellipse_80%_50%_at_20%_40%,rgba(10,228,72,0.08),transparent)]" />
-
-      <!-- Brand Header -->
-      <div class="relative z-10">
-        <NuxtLink to="/" class="inline-flex items-center gap-2.5 group">
-          <SiteLogo :dark="true" />
-          <span class="rounded-full bg-white/[0.08] border border-white/[0.08] px-2.5 py-0.5 font-mono text-[0.62rem] font-bold uppercase tracking-wider text-[#8a8478] group-hover:text-white transition-colors">
-            Admin Portal
-          </span>
-        </NuxtLink>
+  <main class="admin-root lg-root" :data-theme="theme">
+    <section class="lg-visual" aria-hidden="true">
+      <div class="lg-visual__glow" />
+      <div class="lg-brand">
+        <span class="lg-brand__mark">HD</span>
+        <span>Hygione <span class="a-serif lg-brand__studio">studio</span></span>
       </div>
 
-      <!-- Central Editorial Copy -->
-      <div class="relative z-10 space-y-8">
-        <div class="space-y-4">
-          <div class="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 font-mono text-[0.68rem] font-bold text-[#8a8478] uppercase tracking-widest">
-            <span class="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span>Studio Management System</span>
-          </div>
-          <h1 class="font-display text-4xl xl:text-5xl font-bold text-white tracking-tight leading-[1.1]">
-            Hygione Darriyan<br />
-            <span class="text-[#8a8478]">Content Studio</span>
-          </h1>
-          <p class="font-sans text-sm leading-relaxed text-[#8a8478] max-w-sm">
-            Platform pengelolaan portofolio dan case study editorial karya frontend Anda.
-            Publish, audit SEO, dan kelola media dari satu dasbor terintegrasi.
-          </p>
-        </div>
-
-        <!-- Feature Pills -->
-        <div class="flex flex-wrap gap-2">
-          <div
-            v-for="feat in ['Projects CMS', 'SEO Audit', 'Media Library', 'SERP Simulator', 'Command Palette']"
-            :key="feat"
-            class="rounded-xl bg-white/[0.04] border border-white/[0.06] px-3 py-1.5 font-mono text-[0.7rem] text-[#8a8478]"
-          >
-            {{ feat }}
-          </div>
-        </div>
+      <div class="lg-copy">
+        <p class="a-eyebrow lg-copy__eyebrow">Ruang kerja portofolio</p>
+        <p class="lg-copy__title">
+          Kurasi karya,<br>
+          <em class="a-serif">tulis ceritanya,</em><br>
+          terbitkan.
+        </p>
+        <ul class="lg-copy__list">
+          <li><AdminIcon name="projects" size="15" /> Kelola project dan case study</li>
+          <li><AdminIcon name="seo" size="15" /> Periksa kesehatan SEO tiap halaman</li>
+          <li><AdminIcon name="trend" size="15" /> Pantau klik ke live demo</li>
+        </ul>
       </div>
 
-      <!-- Footer Attribution -->
-      <div class="relative z-10 flex items-center gap-2 font-mono text-[0.65rem] text-[#8a8478]/60">
-        <span class="size-1.5 rounded-full bg-emerald-400" />
-        <span>Powered by Nuxt 3 · Supabase · Vercel</span>
-      </div>
+      <p class="lg-visual__foot">hygionedarriyan.vercel.app</p>
     </section>
 
-    <!-- Right: Login Form Panel -->
-    <section class="flex min-h-screen flex-col items-center justify-center px-6 py-12 sm:px-8 lg:px-16">
-      <!-- Mobile: Brand Logo -->
-      <div class="mb-8 lg:hidden">
-        <NuxtLink to="/" class="inline-flex items-center gap-2">
-          <SiteLogo />
+    <section class="lg-form-wrap">
+      <div class="lg-top">
+        <NuxtLink to="/" class="a-btn a-btn--quiet a-btn--sm">
+          <AdminIcon name="arrow-left" size="14" />
+          <span>Kembali ke website</span>
         </NuxtLink>
+        <button
+          type="button"
+          class="a-btn a-btn--quiet a-btn--sm"
+          :aria-label="theme === 'dark' ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'"
+          @click="toggleTheme"
+        >
+          <AdminIcon :name="theme === 'dark' ? 'sun' : 'moon'" size="15" />
+        </button>
       </div>
 
-      <div class="w-full max-w-sm space-y-8">
-        <!-- Form Header -->
-        <div class="space-y-1.5">
-          <h2 class="font-display text-2xl sm:text-3xl font-bold text-ink tracking-tight">
-            Masuk ke Studio
-          </h2>
-          <p class="font-sans text-sm text-mute">
-            Gunakan email dan sandi admin Supabase Auth Anda.
-          </p>
+      <div class="lg-form">
+        <div class="lg-brand lg-brand--mobile">
+          <span class="lg-brand__mark">HD</span>
+          <span>Hygione <span class="a-serif lg-brand__studio">studio</span></span>
         </div>
 
-        <!-- Error Alert -->
-        <div
-          v-if="errorMessage"
-          role="alert"
-          class="rounded-2xl border border-signal/30 bg-signal/5 p-4 space-y-2"
-        >
-          <div class="flex items-center gap-2 font-mono text-xs font-bold text-signal uppercase tracking-wider">
-            <AdminIcon name="alert" size="14" />
-            <span>Gagal Masuk</span>
-          </div>
-          <p class="font-sans text-xs leading-relaxed text-signal/90">{{ errorMessage }}</p>
+        <div>
+          <h1 class="a-title">Masuk ke <em>studio</em></h1>
+          <p class="a-lede">Gunakan akun admin Supabase Auth Anda.</p>
+        </div>
 
-          <!-- Whitelist Help Box -->
-          <div v-if="isForbidden" class="mt-3 rounded-xl border border-amber-300/40 bg-amber-50 p-3.5 space-y-2">
-            <p class="font-mono text-[0.68rem] font-bold text-amber-900 uppercase tracking-wider">
-              Cara Mendaftarkan Akun Admin:
-            </p>
-            <ol class="font-mono text-[0.7rem] text-amber-900 space-y-1.5 list-decimal list-inside leading-relaxed">
-              <li>Buka <strong>Supabase Dashboard</strong> → <em>Table Editor</em> → tabel <code class="bg-amber-100 rounded px-1">public.admin_users</code></li>
-              <li>Klik <strong>Insert Row</strong></li>
-              <li>Salin <strong>User UUID</strong> dari tab <em>Authentication → Users</em></li>
-              <li>Isi kolom <code class="bg-amber-100 rounded px-1">user_id</code> dengan UUID tersebut, lalu simpan</li>
-              <li>Coba login kembali</li>
-            </ol>
+        <div v-if="errorMessage" role="alert" class="a-alert a-alert--danger">
+          <AdminIcon name="alert" size="16" />
+          <div class="lg-alert-body">
+            <p>{{ errorMessage }}</p>
+            <div v-if="isForbidden" class="lg-help">
+              <p><strong>Cara mendaftarkan admin</strong></p>
+              <ol>
+                <li>Supabase Dashboard → Authentication → Users, salin <strong>User UID</strong>.</li>
+                <li>Table Editor → <code>public.admin_users</code> → Insert row.</li>
+                <li>Isi <code>user_id</code> dengan UID tersebut, simpan, lalu masuk lagi.</li>
+              </ol>
+            </div>
           </div>
         </div>
 
-        <!-- Login Form -->
-        <form class="space-y-4" @submit.prevent="login">
-          <!-- Email Field -->
-          <div class="space-y-1.5">
-            <label for="l-email" class="font-mono text-xs font-bold text-ink uppercase tracking-wider block">
-              Email Supabase Auth
-            </label>
+        <form class="lg-fields" @submit.prevent="login">
+          <div class="a-field">
+            <label for="l-email" class="a-label">Email</label>
             <input
               id="l-email"
               v-model="email"
               type="email"
               autocomplete="email"
-              class="field font-sans !rounded-xl"
-              placeholder="admin@studio.dev"
+              class="a-input"
+              placeholder="nama@domain.com"
               required
             >
           </div>
 
-          <!-- Password Field -->
-          <div class="space-y-1.5">
-            <label for="l-password" class="font-mono text-xs font-bold text-ink uppercase tracking-wider block">
-              Kata Sandi
-            </label>
-            <div class="relative">
+          <div class="a-field">
+            <label for="l-password" class="a-label">Kata sandi</label>
+            <div class="a-affix">
               <input
                 id="l-password"
                 v-model="password"
                 :type="showPassword ? 'text' : 'password'"
                 autocomplete="current-password"
-                class="field font-sans !rounded-xl pr-11"
-                placeholder="••••••••••••"
+                class="a-input lg-password"
                 required
               >
               <button
                 type="button"
-                class="absolute right-3 top-1/2 -translate-y-1/2 text-mute hover:text-ink transition-colors cursor-pointer"
-                :title="showPassword ? 'Sembunyikan' : 'Tampilkan'"
+                class="a-btn a-btn--quiet a-btn--sm a-affix__post"
+                :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+                :aria-pressed="showPassword"
                 @click="showPassword = !showPassword"
               >
                 <AdminIcon :name="showPassword ? 'eye-off' : 'eye'" size="16" />
@@ -189,26 +153,212 @@ async function login() {
             </div>
           </div>
 
-          <!-- Submit Button -->
-          <button
-            type="submit"
-            class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-signal text-ink hover:bg-signal/90 py-3 font-mono text-sm font-bold uppercase tracking-wider shadow-sm shadow-signal/20 transition-all cursor-pointer disabled:opacity-60 hover:scale-[1.01] active:scale-[0.99] mt-2"
-            :disabled="busy"
-          >
-            <AdminIcon :name="busy ? 'refresh' : 'arrow-right'" size="16" :class="busy ? 'animate-spin' : ''" />
-            <span>{{ busy ? 'Memverifikasi...' : 'Masuk ke Studio' }}</span>
+          <button type="submit" class="a-btn a-btn--primary a-btn--block lg-submit" :disabled="busy">
+            <AdminIcon :name="busy ? 'refresh' : 'arrow-right'" size="16" :class="busy ? 'a-spin' : ''" />
+            <span>{{ busy ? 'Memverifikasi…' : 'Masuk' }}</span>
           </button>
         </form>
-
-        <!-- Footer -->
-        <div class="flex items-center justify-between border-t border-ink/10 pt-5 font-mono text-[0.68rem] text-mute">
-          <NuxtLink to="/" class="hover:text-ink transition-colors inline-flex items-center gap-1">
-            <AdminIcon name="arrow-left" size="12" />
-            <span>Kembali ke Website</span>
-          </NuxtLink>
-          <span>Studio v2</span>
-        </div>
       </div>
     </section>
   </main>
 </template>
+
+<style scoped>
+.lg-root {
+  display: grid;
+  min-height: 100vh;
+}
+
+@media (min-width: 1024px) {
+  .lg-root {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  }
+}
+
+.lg-visual {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .lg-visual {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+    padding: 2.5rem 3rem;
+    border-right: 1px solid var(--a-border);
+    background: var(--a-surface);
+  }
+}
+
+.lg-visual__glow {
+  position: absolute;
+  inset: -20% -10% auto auto;
+  width: 36rem;
+  height: 36rem;
+  border-radius: 999px;
+  background: radial-gradient(circle, var(--a-accent-soft), transparent 65%);
+  pointer-events: none;
+}
+
+.lg-brand {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--a-text);
+}
+
+.lg-brand__mark {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.6rem;
+  background: var(--a-accent);
+  color: var(--a-on-accent);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.lg-brand__studio {
+  font-size: 1.2rem;
+  font-style: italic;
+  color: var(--a-accent-text);
+}
+
+.lg-brand--mobile {
+  margin-bottom: 0.5rem;
+}
+
+@media (min-width: 1024px) {
+  .lg-brand--mobile {
+    display: none;
+  }
+}
+
+.lg-copy {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  max-width: 30rem;
+}
+
+.lg-copy__eyebrow {
+  margin: 0;
+}
+
+.lg-copy__title {
+  margin: 0;
+  font-size: clamp(2.6rem, 3.2vw + 1rem, 4rem);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 0.98;
+  color: var(--a-text);
+}
+
+.lg-copy__title em {
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  color: var(--a-accent-text);
+}
+
+.lg-copy__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.92rem;
+  color: var(--a-text-2);
+}
+
+.lg-copy__list li {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.lg-copy__list :deep(svg) {
+  color: var(--a-cyan-text);
+}
+
+.lg-visual__foot {
+  position: relative;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--a-muted);
+}
+
+.lg-form-wrap {
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .lg-form-wrap {
+    padding: 1.75rem 2.5rem;
+  }
+}
+
+.lg-top {
+  display: flex;
+  justify-content: space-between;
+}
+
+.lg-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+  max-width: 24rem;
+  margin: auto;
+  padding: 2.5rem 0;
+}
+
+.lg-alert-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.lg-help ol {
+  margin: 0.35rem 0 0;
+  padding-left: 1.1rem;
+  list-style: decimal;
+}
+
+.lg-help li + li {
+  margin-top: 0.2rem;
+}
+
+.lg-help code {
+  padding: 0.05rem 0.3rem;
+  border-radius: 0.3rem;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+}
+
+.lg-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.lg-password {
+  padding-right: 3rem;
+}
+
+.lg-submit {
+  min-height: 2.85rem;
+  margin-top: 0.4rem;
+}
+</style>

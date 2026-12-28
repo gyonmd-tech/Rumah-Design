@@ -3,7 +3,7 @@ import AdminIcon from '~/components/admin/AdminIcon.vue'
 import type { Database } from '~/types/database.types'
 
 definePageMeta({ middleware: 'admin', layout: 'admin' })
-useSeoMeta({ title: 'Media Library — Studio Admin Hygione Darriyan', robots: 'noindex, nofollow' })
+useSeoMeta({ title: 'Media — Studio Hygione Darriyan', robots: 'noindex, nofollow' })
 
 const client = useSupabaseClient<Database>()
 const user = useSupabaseUser()
@@ -23,7 +23,8 @@ const isUploading = ref(false)
 const isDragOver = ref(false)
 const uploadProgress = ref(0)
 const searchQuery = ref('')
-const lightboxItem = ref<{ url: string; name: string } | null>(null)
+const lightboxItem = ref<MediaFile | null>(null)
+const { theme } = useAdminTheme()
 
 interface MediaFile {
   id: string
@@ -76,6 +77,19 @@ function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') lightboxItem.value = null
+}
+
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onUnmounted(() => window.removeEventListener('keydown', onKeydown))
+
+const totalSize = computed(() => (files.value ?? []).reduce((sum, file) => sum + file.size, 0))
+
+function extensionOf(file: MediaFile) {
+  return file.name.split('.').pop()?.toUpperCase() ?? ''
 }
 
 function isImage(file: MediaFile): boolean {
@@ -201,199 +215,118 @@ async function confirmDeleteFile() {
 </script>
 
 <template>
-  <div class="space-y-8">
-    <!-- Page Header -->
-    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-5 border-b border-ink/10 pb-6">
+  <div class="a-page">
+    <header class="a-page-head">
       <div>
-        <div class="inline-flex items-center gap-2 rounded-full bg-ink/5 border border-ink/10 px-3 py-1 font-mono text-[0.68rem] font-bold text-mute uppercase tracking-widest">
-          <AdminIcon name="media" size="12" />
-          <span>Supabase Storage — project-media</span>
-        </div>
-        <h1 class="mt-2.5 font-display text-3xl sm:text-4xl font-bold text-ink tracking-tight">
-          Media Library
-        </h1>
-        <p class="mt-1 font-sans text-xs sm:text-sm text-mute">
-          Kelola aset visual proyek. Unggah, salin URL, dan hapus berkas dari bucket Supabase Storage.
-        </p>
+        <p class="a-eyebrow">Supabase Storage · project-media</p>
+        <h1 class="a-title">Media <em>library</em></h1>
+        <p class="a-lede">Unggah gambar dan video, salin URL atau snippet markdown untuk case study.</p>
       </div>
+      <p class="md__summary a-num">
+        {{ files?.length ?? 0 }} berkas · {{ formatBytes(totalSize) }}
+      </p>
+    </header>
 
-      <div class="flex items-center gap-2 font-mono text-xs">
-        <span class="text-mute">{{ filteredFiles.length }} berkas</span>
-      </div>
-    </div>
-
-    <!-- Drag & Drop Upload Zone -->
     <div
-      class="relative rounded-2xl border-2 border-dashed flex flex-col items-center justify-center p-8 sm:p-12 transition-all text-center"
-      :class="isDragOver ? 'border-signal bg-signal/5 scale-[1.01]' : 'border-ink/20 bg-white/60 hover:border-signal/40'"
+      :class="['a-drop', 'md__drop', { 'is-over': isDragOver }]"
       @dragover.prevent="isDragOver = true"
       @dragleave.prevent="isDragOver = false"
       @drop.prevent="onDrop"
     >
-      <!-- Upload Progress Overlay -->
-      <div v-if="isUploading" class="space-y-4 w-full max-w-sm mx-auto">
-        <div class="size-12 rounded-2xl bg-signal/10 flex items-center justify-center mx-auto text-signal">
-          <AdminIcon name="upload" size="20" class="animate-pulse" />
+      <template v-if="isUploading">
+        <span class="a-empty__icon"><AdminIcon name="upload" size="20" /></span>
+        <p class="md__drop-title">Mengunggah…</p>
+        <div class="a-progress md__progress" role="progressbar" :aria-valuenow="uploadProgress" aria-valuemin="0" aria-valuemax="100">
+          <span :style="{ width: `${uploadProgress}%` }" />
         </div>
-        <p class="font-display font-bold text-ink">Mengunggah berkas...</p>
-        <div class="h-1.5 w-full rounded-full bg-ink/10 overflow-hidden">
-          <div
-            class="h-full rounded-full bg-signal transition-all duration-300"
-            :style="{ width: `${uploadProgress}%` }"
-          />
-        </div>
-        <p class="font-mono text-xs text-mute">{{ uploadProgress }}% selesai</p>
-      </div>
-
-      <!-- Default Upload State -->
-      <div v-else class="space-y-4">
-        <div class="size-12 rounded-2xl bg-ink/5 flex items-center justify-center mx-auto text-ink/60 border border-ink/10">
-          <AdminIcon name="upload" size="20" />
-        </div>
+        <p class="a-hint a-num">{{ uploadProgress }}%</p>
+      </template>
+      <template v-else>
+        <span class="a-empty__icon"><AdminIcon name="upload" size="20" /></span>
         <div>
-          <p class="font-display text-base sm:text-lg font-bold text-ink">
-            Tarik & Lepas berkas ke sini
-          </p>
-          <p class="font-sans text-xs sm:text-sm text-mute mt-0.5">
-            Atau klik tombol di bawah untuk memilih dari perangkat Anda
-          </p>
+          <p class="md__drop-title">Tarik berkas ke sini</p>
+          <p class="a-hint">WebP, PNG, JPG, GIF, MP4, WebM · maks. 10 MB per berkas</p>
         </div>
-        <label class="inline-flex items-center gap-2 rounded-xl bg-signal text-ink hover:bg-signal/90 px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider cursor-pointer transition-all shadow-sm shadow-signal/20 hover:scale-[1.02] active:scale-98">
-          <AdminIcon name="upload" size="13" />
-          <span>Pilih Berkas</span>
-          <input type="file" multiple accept="image/*,video/*,.gif" class="hidden" @change="onFileInput">
+        <label class="a-btn a-btn--primary a-btn--sm">
+          <AdminIcon name="upload" size="14" />
+          <span>Pilih berkas</span>
+          <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" class="md__file" @change="onFileInput">
         </label>
-        <p class="font-mono text-[0.68rem] text-mute">WebP, PNG, JPG, GIF, SVG, MP4 — Maks. 10 MB per berkas</p>
-      </div>
+      </template>
     </div>
 
-    <!-- Search & Grid -->
-    <div class="space-y-4">
-      <!-- Search bar -->
-      <div class="relative max-w-sm">
-        <AdminIcon name="search" size="13" class="absolute left-3 top-1/2 -translate-y-1/2 text-mute" />
-        <input
-          v-model="searchQuery"
-          type="search"
-          class="field !min-h-9 pl-8 font-mono text-xs !rounded-xl !w-full"
-          placeholder="Cari nama berkas..."
-        >
-      </div>
-
-      <!-- Empty State -->
-      <div v-if="!filteredFiles.length" class="rounded-2xl border border-ink/10 bg-white/85 p-12 text-center shadow-2xs">
-        <div class="size-12 rounded-2xl bg-ink/5 flex items-center justify-center mx-auto text-ink/50 mb-4">
-          <AdminIcon name="media" size="20" />
-        </div>
-        <p class="font-display font-bold text-ink">Tidak ada berkas di library.</p>
-        <p class="font-mono text-xs text-mute mt-1">Unggah aset visual portofolio melalui zona upload di atas.</p>
-      </div>
-
-      <!-- Media Grid -->
-      <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
-        <div
-          v-for="file in filteredFiles"
-          :key="file.id"
-          class="group rounded-2xl border border-ink/10 bg-white/95 overflow-hidden shadow-2xs hover:shadow-md transition-all"
-        >
-          <!-- Thumbnail / File Type Preview -->
-          <div class="relative aspect-[4/3] bg-ink/5 overflow-hidden cursor-pointer" @click="lightboxItem = { url: file.url, name: file.name }">
-            <img
-              v-if="isImage(file)"
-              :src="file.url"
-              :alt="file.name"
-              class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-              loading="lazy"
-            >
-            <div v-else class="h-full flex items-center justify-center text-mute">
-              <AdminIcon name="media" size="24" />
-            </div>
-
-            <!-- Hover overlay -->
-            <div class="absolute inset-0 bg-ink/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-              <div class="size-9 rounded-xl bg-white/20 backdrop-blur-md flex items-center justify-center">
-                <AdminIcon name="eye" size="16" class="text-white" />
-              </div>
-            </div>
-          </div>
-
-          <!-- File Info & Actions -->
-          <div class="p-3 space-y-2">
-            <p class="font-mono text-[0.65rem] text-ink font-semibold truncate" :title="file.name">
-              {{ file.name }}
-            </p>
-            <p class="font-mono text-[0.62rem] text-mute">{{ formatBytes(file.size) }}</p>
-
-            <!-- Action Buttons Row -->
-            <div class="flex items-center gap-1 font-mono text-[0.65rem]">
-              <button
-                type="button"
-                class="flex-1 rounded-lg bg-ink/5 hover:bg-ink hover:text-paper py-1 text-ink transition-all cursor-pointer font-semibold flex items-center justify-center gap-1"
-                title="Salin URL publik"
-                @click="copyUrl(file.url)"
-              >
-                <AdminIcon name="copy" size="11" />
-                <span>URL</span>
-              </button>
-              <button
-                type="button"
-                class="flex-1 rounded-lg bg-ink/5 hover:bg-ink hover:text-paper py-1 text-ink transition-all cursor-pointer font-semibold flex items-center justify-center gap-1"
-                title="Salin Markdown ![alt](url)"
-                @click="copyMarkdown(file)"
-              >
-                <AdminIcon name="code" size="11" />
-                <span>MD</span>
-              </button>
-              <button
-                type="button"
-                class="rounded-lg bg-rose-50 hover:bg-rose-600 hover:text-white p-1 text-rose-600 transition-all cursor-pointer"
-                title="Hapus berkas"
-                @click="promptDeleteFile(file)"
-              >
-                <AdminIcon name="trash" size="11" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div class="md__toolbar">
+      <label class="a-searchbox md__search">
+        <AdminIcon name="search" size="15" />
+        <span class="sr-only">Cari berkas</span>
+        <input v-model="searchQuery" type="search" placeholder="Cari nama berkas">
+      </label>
+      <span v-if="searchQuery" class="a-hint a-num">{{ filteredFiles.length }} hasil</span>
     </div>
 
-    <!-- Lightbox Modal -->
+    <div v-if="!filteredFiles.length" class="a-card a-empty">
+      <span class="a-empty__icon"><AdminIcon name="media" size="20" /></span>
+      <p class="a-empty__title">{{ searchQuery ? 'Tidak ada berkas yang cocok' : 'Library masih kosong' }}</p>
+      <p>{{ searchQuery ? 'Coba kata pencarian lain.' : 'Unggah aset pertama lewat area di atas.' }}</p>
+    </div>
+
+    <ul v-else class="md__grid">
+      <li v-for="file in filteredFiles" :key="file.id" class="a-card md__item">
+        <button type="button" class="md__media" :aria-label="`Pratinjau ${file.name}`" @click="lightboxItem = file">
+          <img v-if="isImage(file)" :src="file.url" :alt="file.name" loading="lazy">
+          <span v-else class="md__video"><AdminIcon name="media" size="22" /></span>
+          <span class="md__ext">{{ extensionOf(file) }}</span>
+        </button>
+        <div class="md__info">
+          <p class="md__name" :title="file.name">{{ file.name }}</p>
+          <p class="md__size a-num">{{ formatBytes(file.size) }}</p>
+        </div>
+        <div class="md__actions">
+          <button type="button" class="a-btn a-btn--quiet a-btn--sm" title="Salin URL publik" @click="copyUrl(file.url)">
+            <AdminIcon name="copy" size="13" />
+            <span>URL</span>
+          </button>
+          <button type="button" class="a-btn a-btn--quiet a-btn--sm" title="Salin markdown ![alt](url)" @click="copyMarkdown(file)">
+            <AdminIcon name="code" size="13" />
+            <span>MD</span>
+          </button>
+          <button type="button" class="a-btn a-btn--quiet a-btn--sm md__del" :aria-label="`Hapus ${file.name}`" @click="promptDeleteFile(file)">
+            <AdminIcon name="trash" size="13" />
+          </button>
+        </div>
+      </li>
+    </ul>
+
     <Teleport to="body">
-      <Transition
-        enter-active-class="transition duration-200 ease-out"
-        enter-from-class="opacity-0"
-        enter-to-class="opacity-100"
-        leave-active-class="transition duration-150 ease-in"
-        leave-from-class="opacity-100"
-        leave-to-class="opacity-0"
-      >
+      <Transition name="md-fade">
         <div
           v-if="lightboxItem"
-          class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm"
+          class="a-scope md__lightbox"
+          :data-theme="theme"
+          role="dialog"
+          aria-modal="true"
+          :aria-label="lightboxItem.name"
           @click.self="lightboxItem = null"
         >
-          <div class="relative max-w-4xl w-full bg-[#0d0c0b] rounded-2xl overflow-hidden border border-white/10 shadow-2xl">
-            <div class="flex items-center justify-between px-5 py-4 border-b border-white/10">
-              <p class="font-mono text-xs text-white/80 truncate">{{ lightboxItem.name }}</p>
-              <button
-                type="button"
-                class="text-white/60 hover:text-white cursor-pointer"
-                @click="lightboxItem = null"
-              >
+          <div class="md__lb-panel">
+            <div class="md__lb-head">
+              <p class="md__name">{{ lightboxItem.name }}</p>
+              <button type="button" class="a-btn a-btn--quiet a-btn--sm" aria-label="Tutup pratinjau" @click="lightboxItem = null">
                 <AdminIcon name="close" size="16" />
               </button>
             </div>
-            <div class="p-4">
-              <img :src="lightboxItem.url" :alt="lightboxItem.name" class="max-h-[75vh] w-full object-contain rounded-xl">
+            <div class="md__lb-body">
+              <img v-if="isImage(lightboxItem)" :src="lightboxItem.url" :alt="lightboxItem.name">
+              <video v-else :src="lightboxItem.url" controls playsinline />
             </div>
-            <div class="flex items-center justify-end gap-2 px-5 pb-5">
-              <button
-                type="button"
-                class="inline-flex items-center gap-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white px-4 py-2 font-mono text-xs font-bold transition-all cursor-pointer"
-                @click="copyUrl(lightboxItem.url); lightboxItem = null"
-              >
-                <AdminIcon name="copy" size="12" />
+            <div class="md__lb-foot">
+              <span class="a-hint a-num">{{ formatBytes(lightboxItem.size) }}</span>
+              <button type="button" class="a-btn a-btn--ghost a-btn--sm" @click="copyMarkdown(lightboxItem)">
+                <AdminIcon name="code" size="13" />
+                <span>Salin markdown</span>
+              </button>
+              <button type="button" class="a-btn a-btn--primary a-btn--sm" @click="copyUrl(lightboxItem.url)">
+                <AdminIcon name="copy" size="13" />
                 <span>Salin URL</span>
               </button>
             </div>
@@ -402,12 +335,11 @@ async function confirmDeleteFile() {
       </Transition>
     </Teleport>
 
-    <!-- Delete Confirmation Modal -->
     <AdminModal
       :show="Boolean(fileToDelete)"
-      :title="`Hapus &quot;${fileToDelete?.name}&quot;?`"
-      message="Berkas ini akan dihapus permanen dari Supabase Storage dan tidak dapat dipulihkan."
-      confirm-label="Hapus Permanen"
+      :title="`Hapus “${fileToDelete?.name}”?`"
+      message="Berkas akan dihapus permanen dari Supabase Storage. Project yang masih memakai URL-nya akan kehilangan gambar."
+      confirm-label="Hapus permanen"
       cancel-label="Batal"
       :danger="true"
       :busy="isDeleting"
@@ -416,3 +348,223 @@ async function confirmDeleteFile() {
     />
   </div>
 </template>
+
+<style scoped>
+.md__summary {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--a-muted);
+}
+
+.md__drop {
+  padding: 2.25rem 1.25rem;
+}
+
+.md__drop-title {
+  margin: 0;
+  font-weight: 600;
+  color: var(--a-text);
+}
+
+.md__progress {
+  max-width: 20rem;
+}
+
+.md__file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.md__toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.md__search {
+  flex: 0 1 22rem;
+}
+
+.md__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  .md__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1100px) {
+  .md__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1400px) {
+  .md__grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
+.md__item {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.md__media {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--a-border);
+  background: var(--a-surface-2);
+  cursor: zoom-in;
+  overflow: hidden;
+}
+
+.md__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 300ms ease;
+}
+
+.md__media:hover img {
+  transform: scale(1.04);
+}
+
+.md__video {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--a-muted);
+}
+
+.md__ext {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 0.35rem;
+  background: rgb(0 0 0 / 0.55);
+  color: #fff;
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  backdrop-filter: blur(6px);
+}
+
+.md__info {
+  padding: 0.7rem 0.85rem 0.25rem;
+  min-width: 0;
+}
+
+.md__name {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--a-text);
+}
+
+.md__size {
+  margin: 0.1rem 0 0;
+  font-size: 0.74rem;
+  color: var(--a-muted);
+}
+
+.md__actions {
+  display: flex;
+  gap: 0.15rem;
+  margin-top: auto;
+  padding: 0.35rem 0.45rem 0.5rem;
+}
+
+.md__del {
+  margin-left: auto;
+}
+
+.md__del:hover {
+  background: var(--a-rose-soft) !important;
+  color: var(--a-rose-text) !important;
+}
+
+.md__lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(5 7 15 / 0.78);
+  backdrop-filter: blur(6px);
+}
+
+.md__lb-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 60rem;
+  max-height: calc(100vh - 2rem);
+  overflow: hidden;
+  border: 1px solid var(--a-border-strong);
+  border-radius: 1rem;
+  background: var(--a-surface);
+  box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.6);
+}
+
+.md__lb-head,
+.md__lb-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.7rem 0.9rem;
+}
+
+.md__lb-head {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--a-border);
+}
+
+.md__lb-foot {
+  justify-content: flex-end;
+  border-top: 1px solid var(--a-border);
+}
+
+.md__lb-foot .a-hint {
+  margin-right: auto;
+}
+
+.md__lb-body {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 1rem;
+  background: var(--a-bg);
+}
+
+.md__lb-body img,
+.md__lb-body video {
+  max-width: 100%;
+  max-height: 70vh;
+  border-radius: 0.6rem;
+  object-fit: contain;
+}
+
+.md-fade-enter-active,
+.md-fade-leave-active {
+  transition: opacity 180ms ease;
+}
+
+.md-fade-enter-from,
+.md-fade-leave-to {
+  opacity: 0;
+}
+</style>

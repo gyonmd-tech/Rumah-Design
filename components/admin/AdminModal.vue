@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AdminIcon from '~/components/admin/AdminIcon.vue'
 const props = withDefaults(
   defineProps<{
     show: boolean
@@ -16,6 +17,8 @@ const props = withDefaults(
     busy: false,
   },
 )
+
+const { theme } = useAdminTheme()
 
 const emit = defineEmits<{
   confirm: []
@@ -39,59 +42,34 @@ onUnmounted(() => {
 
 <template>
   <Teleport to="body">
-    <Transition
-      enter-active-class="transition duration-200 ease-out"
-      enter-from-class="opacity-0"
-      enter-to-class="opacity-100"
-      leave-active-class="transition duration-150 ease-in"
-      leave-from-class="opacity-100"
-      leave-to-class="opacity-0"
-    >
+    <Transition name="am">
       <div
         v-if="show"
-        class="fixed inset-0 z-50 flex items-center justify-center p-3.5 sm:p-4 bg-void/70 backdrop-blur-xs font-sans"
-        role="dialog"
+        class="a-scope am"
+        :data-theme="theme"
+        role="alertdialog"
         aria-modal="true"
+        aria-labelledby="am-title"
+        aria-describedby="am-message"
+        @click.self="!busy && emit('cancel')"
       >
-        <div
-          class="w-full max-w-md overflow-hidden rounded-2xl sm:rounded-3xl bg-paper p-5 sm:p-7 text-ink shadow-2xl border border-ink/15 space-y-4 sm:space-y-5 transform transition-all"
-        >
-          <div class="flex items-start gap-3 sm:gap-4">
-            <div
-              v-if="danger"
-              class="flex size-8 sm:size-9 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl bg-rose-100 text-rose-600 text-xs font-bold font-mono"
-            >
-              DEL
-            </div>
-            <div
-              v-else
-              class="flex size-8 sm:size-9 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl bg-ink/5 text-ink text-xs font-bold font-mono"
-            >
-              ACT
-            </div>
-            <div class="space-y-1 min-w-0">
-              <h3 class="font-display text-lg sm:text-xl font-bold text-ink leading-snug">
-                {{ title }}
-              </h3>
-              <p class="text-xs sm:text-sm text-mute leading-relaxed font-sans">
-                {{ message }}
-              </p>
+        <div class="am__panel">
+          <div class="am__body">
+            <span :class="['am__icon', { 'is-danger': danger }]" aria-hidden="true">
+              <AdminIcon :name="danger ? 'trash' : 'alert'" size="17" />
+            </span>
+            <div class="am__text">
+              <h2 id="am-title" class="am__title">{{ title }}</h2>
+              <p id="am-message" class="am__message">{{ message }}</p>
             </div>
           </div>
-
-          <div class="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 sm:gap-3 pt-3.5 sm:pt-4 border-t border-ink/10">
-            <button
-              type="button"
-              class="button-secondary text-xs cursor-pointer text-center"
-              :disabled="busy"
-              @click="emit('cancel')"
-            >
+          <div class="am__actions">
+            <button type="button" class="a-btn a-btn--ghost" :disabled="busy" @click="emit('cancel')">
               {{ cancelLabel }}
             </button>
             <button
               type="button"
-              class="text-xs font-mono font-bold uppercase tracking-wider px-5 py-2.5 rounded-full cursor-pointer transition-all disabled:opacity-50 text-center"
-              :class="danger ? 'bg-rose-600 text-white hover:bg-rose-700 shadow-md shadow-rose-600/20' : 'bg-ink text-paper hover:bg-black'"
+              :class="['a-btn', danger ? 'a-btn--danger' : 'a-btn--primary']"
               :disabled="busy"
               @click="emit('confirm')"
             >
@@ -103,3 +81,88 @@ onUnmounted(() => {
     </Transition>
   </Teleport>
 </template>
+
+<style scoped>
+.am {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(5 7 15 / 0.6);
+  backdrop-filter: blur(6px);
+}
+
+.am__panel {
+  width: 100%;
+  max-width: 28rem;
+  overflow: hidden;
+  border: 1px solid var(--a-border-strong);
+  border-radius: 1rem;
+  background: var(--a-surface);
+  box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.55);
+}
+
+.am__body {
+  display: flex;
+  gap: 0.9rem;
+  padding: 1.35rem 1.35rem 1.1rem;
+}
+
+.am__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 0.75rem;
+  background: var(--a-accent-soft);
+  color: var(--a-accent-text);
+}
+
+.am__icon.is-danger {
+  background: var(--a-rose-soft);
+  color: var(--a-rose-text);
+}
+
+.am__text {
+  min-width: 0;
+}
+
+.am__title {
+  margin: 0.1rem 0 0;
+  overflow-wrap: anywhere;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--a-text);
+}
+
+.am__message {
+  margin: 0.4rem 0 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--a-text-2);
+}
+
+.am__actions {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.85rem 1.1rem;
+  border-top: 1px solid var(--a-border);
+  background: var(--a-surface-2);
+}
+
+.am-enter-active,
+.am-leave-active {
+  transition: opacity 160ms ease;
+}
+
+.am-enter-from,
+.am-leave-to {
+  opacity: 0;
+}
+</style>
