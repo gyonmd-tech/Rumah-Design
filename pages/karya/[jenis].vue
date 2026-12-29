@@ -89,6 +89,9 @@ function onDemo(project: { slug: string }, event: MouseEvent) {
   trackOutboundClick(project.slug, 'demo')
 }
 
+const tabStrip = ref<HTMLElement | null>(null)
+useTabStrip(tabStrip)
+
 const root = ref<HTMLElement | null>(null)
 useSiteMotion(root, ({ gsap, ScrollTrigger, reduced }) => {
   if (reduced) return
@@ -107,7 +110,7 @@ useSiteMotion(root, ({ gsap, ScrollTrigger, reduced }) => {
 <template>
   <main v-if="folder" id="main" ref="root" class="archive">
     <div class="archive__wrap">
-      <nav class="ar-tabs" aria-label="Map jenis karya">
+      <nav ref="tabStrip" class="ar-tabs" aria-label="Map jenis karya">
         <NuxtLink to="/karya" class="ar-tab ar-tab--ink">
           ← Lemari
         </NuxtLink>
@@ -266,7 +269,7 @@ useSiteMotion(root, ({ gsap, ScrollTrigger, reduced }) => {
             </div>
 
             <div class="map-filters">
-              <div v-if="categories.length > 1" class="map-filters__row" role="group" aria-label="Saring jenis">
+              <div v-if="categories.length > 1" class="map-filters__row ar-strip" role="group" aria-label="Saring jenis">
                 <span class="ar-mono map-filters__label">Jenis</span>
                 <button type="button" class="map-chip" :aria-pressed="!category" @click="category = ''">
                   <span class="map-chip__dot" style="--dot: #f2c14e" />Semua
@@ -282,7 +285,7 @@ useSiteMotion(root, ({ gsap, ScrollTrigger, reduced }) => {
                   <span class="map-chip__dot" :style="{ '--dot': cycle(DOT_COLORS, position + 1) }" />{{ item.label }}
                 </button>
               </div>
-              <div v-if="styles.length" class="map-filters__row" role="group" aria-label="Saring gaya visual">
+              <div v-if="styles.length" class="map-filters__row ar-strip" role="group" aria-label="Saring gaya visual">
                 <span class="ar-mono map-filters__label">Gaya</span>
                 <button
                   v-for="tag in styles"
@@ -820,36 +823,153 @@ useSiteMotion(root, ({ gsap, ScrollTrigger, reduced }) => {
 
 @media (max-width: 767px) {
   .map {
-    padding: 32px 18px 36px 26px;
+    padding: 28px 16px 32px 24px;
   }
 
   .map-head {
     gap: 40px;
+    margin-bottom: 48px;
+  }
+
+  .map-head__label {
+    padding: 16px 20px 18px;
+  }
+
+  .map-head__title {
+    font-size: clamp(36px, 11.5vw, 60px);
+    overflow-wrap: normal;
+  }
+
+  .map-head__desc {
+    font-size: 17px;
+  }
+
+  .map-thumbs img {
+    width: 72px;
+    height: 48px;
+  }
+
+  .map-icons span {
+    width: 60px;
+    height: 60px;
   }
 
   .sheet {
-    rotate: 0deg;
+    flex-basis: 100%;
+    padding: 28px 20px 24px;
+    rotate: 0.6deg;
   }
 
   .sheet__list {
-    grid-template-columns: 1fr;
-    gap: 4px;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 10px 12px;
+    font-size: 15px;
   }
 
-  .sheet__list dd {
-    margin-bottom: 10px;
+  .sheet__stamp {
+    right: -10px;
+    bottom: -30px;
+    width: 88px;
+    height: 88px;
+  }
+
+  .map-bar__title {
+    font-size: 30px;
+  }
+
+  .map-search {
+    width: 100%;
+  }
+
+  .map-filters {
+    gap: 4px;
+    margin-bottom: 24px;
+  }
+
+  /* Each filter row becomes one strip that scrolls sideways. */
+  .map-filters__row.ar-strip {
+    flex-wrap: nowrap;
+    margin-inline: -16px;
+    padding: 4px 16px 6px;
+    scroll-padding-inline: 16px;
+  }
+
+  .map-filters__label {
+    flex: none;
+    width: auto;
+    margin-right: 4px;
+  }
+
+  .map-chip {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .map-rows {
+    gap: 18px;
+  }
+
+  .map-row {
+    gap: 18px;
+    padding: 12px 12px 16px;
   }
 
   .map-row__index {
-    left: -22px;
-    width: 22px;
+    top: 16px;
+    left: -20px;
+    width: 20px;
+    font-size: 11px;
   }
 
   .map-row__media {
     flex-basis: 100%;
   }
 
-  .map-filters__label {
+  .map-row__live {
+    right: 8px;
+    bottom: 8px;
+    width: 48px;
+    height: 48px;
+  }
+
+  .map-row__text {
+    flex-basis: 100%;
+  }
+
+  .map-row__title {
+    font-size: 24px;
+  }
+
+  .map-row__body {
+    font-size: 15px;
+  }
+
+  /* Both actions side by side under the text. */
+  .map-row__actions {
+    flex-direction: row;
+    flex-basis: 100%;
+  }
+
+  .map-row__actions .ar-btn {
+    flex: 1 1 0;
+    padding: 0 10px;
+  }
+
+  .slot {
+    min-height: 0;
+    rotate: 0deg !important;
+  }
+
+  .map-note {
+    padding: 28px 20px;
+  }
+
+  .map-note__title {
+    font-size: 21px;
+  }
+
+  .map-note__actions,
+  .map-note__actions .ar-btn {
     width: 100%;
   }
 }

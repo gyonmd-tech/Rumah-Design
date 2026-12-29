@@ -57,6 +57,18 @@ const previewImage = computed(() => {
 })
 const OTHER_TILT = ['-1deg', '0.8deg', '-0.6deg']
 
+// The plain summary starts with the case study's first heading ("Ringkasan …"),
+// so the cover uses the SEO description or the first paragraph instead.
+const lead = computed(() => {
+  if (project.value?.seo_description) return project.value.seo_description
+  const first = /<p[^>]*>([\s\S]*?)<\/p>/i.exec(project.value?.description_html ?? '')?.[1] ?? ''
+  const plain = first.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim()
+  return plain ? excerpt(plain, 240) : description.value
+})
+
+const tabStrip = ref<HTMLElement | null>(null)
+useTabStrip(tabStrip)
+
 // Counts demo/repository visits for the studio statistics (ADR-009). Primary
 // clicks, keyboard activation and middle clicks count; right clicks do not.
 function onOutbound(target: ClickTarget, event: MouseEvent) {
@@ -134,7 +146,7 @@ useSiteMotion(root, ({ gsap, reduced }) => {
 <template>
   <main v-if="project" id="main" ref="root" class="archive">
     <div class="archive__wrap">
-      <nav class="ar-tabs" aria-label="Lokasi berkas">
+      <nav ref="tabStrip" class="ar-tabs" aria-label="Lokasi berkas">
         <NuxtLink to="/karya" class="ar-tab ar-tab--ink">
           ← Lemari
         </NuxtLink>
@@ -164,7 +176,7 @@ useSiteMotion(root, ({ gsap, reduced }) => {
                 {{ name.sub }}
               </p>
               <p class="berkas__lead">
-                {{ description }}
+                {{ lead }}
               </p>
               <div class="berkas__actions">
                 <a :href="project.live_url" target="_blank" rel="noopener noreferrer" class="ar-btn ar-btn--ink" @click="onOutbound('demo', $event)" @auxclick="onOutbound('demo', $event)">
@@ -243,7 +255,7 @@ useSiteMotion(root, ({ gsap, reduced }) => {
           </figure>
 
           <template v-if="sections.length">
-            <nav class="berkas__toc" aria-label="Isi berkas">
+            <nav class="berkas__toc ar-strip" aria-label="Isi berkas">
               <a v-for="(section, index) in sections" :key="section.id" :href="`#${section.id}`" class="ar-tab" :style="{ '--tab': cycle(DOT_COLORS, index) }">
                 <span class="ar-mono" style="font-size: 12px">{{ pad(index + 1) }}</span>{{ section.title }}
               </a>
@@ -755,39 +767,133 @@ useSiteMotion(root, ({ gsap, reduced }) => {
 
 @media (max-width: 767px) {
   .berkas {
-    padding: 18px 12px 28px;
+    padding: 14px 10px 24px;
   }
 
   .berkas__sheet {
-    padding: 40px 20px 48px;
+    padding: 40px 18px 44px;
   }
 
   .berkas__clip {
-    left: 32px;
+    left: 28px;
   }
 
-  .berkas__card {
-    rotate: 0deg;
+  .berkas__cover {
+    gap: 40px;
   }
 
-  .berkas__stamp {
-    right: -8px;
+  .berkas__kicker {
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  .berkas__title {
+    font-size: clamp(40px, 13vw, 64px);
+    overflow-wrap: break-word;
   }
 
   .berkas__sub {
-    font-size: 22px;
+    font-size: 21px;
+  }
+
+  .berkas__lead {
+    font-size: 17px;
+  }
+
+  .berkas__actions .ar-btn {
+    flex: 1 1 100%;
+  }
+
+  .berkas__card {
+    flex-basis: 100%;
+    max-width: none;
+    padding: 24px 18px 26px;
+    rotate: 0.6deg;
+  }
+
+  .berkas__stamp {
+    right: -6px;
+    bottom: -30px;
+    width: 84px;
+    height: 84px;
+  }
+
+  .berkas__figure {
+    margin-top: 48px;
+    padding: 10px 10px 10px;
+  }
+
+  .berkas__figure-tape {
+    width: 84px;
+    height: 24px;
+  }
+
+  .berkas__figure figcaption {
+    flex-direction: column;
+    gap: 2px;
+    font-size: 11px;
+  }
+
+  .berkas__toc.ar-strip {
+    flex-wrap: nowrap;
+    margin: 48px -18px 0;
+    padding: 0 18px;
+  }
+
+  .berkas__toc .ar-tab {
+    min-height: 44px;
+  }
+
+  .berkas__sections {
+    gap: 44px;
+    padding-top: 36px;
+  }
+
+  .case__title {
+    font-size: 24px;
+  }
+
+  .case__prose {
+    font-size: 16px;
   }
 
   .case__prose :deep(ul) {
     grid-template-columns: 1fr;
   }
 
+  .case__prose :deep(ul li) {
+    font-size: 15px;
+  }
+
   .case--final .case__body {
-    padding: 32px 22px 26px;
+    padding: 34px 20px 24px;
+  }
+
+  .case--final .case__prose :deep(p:first-child) {
+    font-size: 19px;
+  }
+
+  .case__stamp {
+    right: 18px;
+    font-size: 13px;
+  }
+
+  .lain {
+    margin-top: 72px;
   }
 
   .lain__title {
-    font-size: 30px;
+    font-size: 28px;
+  }
+
+  .lain__head .ar-btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 399px) {
+  .berkas__pair {
+    grid-template-columns: 1fr;
   }
 }
 </style>

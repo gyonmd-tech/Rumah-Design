@@ -41,6 +41,9 @@ const current = computed(() => folders.value[tab.value])
 const TILT = ['-1.2deg', '0.8deg', '-0.4deg', '1deg', '-0.8deg', '0.5deg']
 
 const tabButtons = ref<HTMLButtonElement[]>([])
+const tabStrip = ref<HTMLElement | null>(null)
+const { reveal } = useTabStrip(tabStrip)
+watch(tab, () => nextTick(reveal))
 function onTabKey(event: KeyboardEvent, index: number) {
   const keys: Record<string, number> = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: folders.value.length - 1 }
   if (!(event.key in keys)) return
@@ -146,7 +149,7 @@ useHead(() => ({
         </div>
 
         <template v-else>
-          <div class="ar-tabs" role="tablist" aria-label="Jenis karya">
+          <div ref="tabStrip" class="ar-tabs" role="tablist" aria-label="Jenis karya">
             <button
               v-for="(folder, index) in folders"
               :id="`tab-${folder.slug}`"
@@ -564,29 +567,86 @@ useHead(() => ({
 }
 
 @media (max-width: 767px) {
-  .fan {
-    display: none;
+  .hub-hero {
+    gap: 28px;
+    padding: 8px 0 48px;
   }
 
-  .hub-hero {
-    padding-bottom: 56px;
+  .hub-hero__lead {
+    font-size: 17px;
+  }
+
+  .hub-hero__actions .ar-btn {
+    flex: 1 1 auto;
+  }
+
+  /* The fan keeps its proportions, just smaller. */
+  .fan {
+    flex: none;
+    width: 600px;
+    height: 480px;
+    margin: 36px auto 0;
+    zoom: 0.55;
   }
 
   .drawer {
-    padding: 20px 14px 18px;
+    padding: 18px 14px 14px;
     border-radius: 22px;
   }
 
-  .drawer__handle {
+  .drawer__head {
+    margin-bottom: 22px;
+  }
+
+  .drawer__handle,
+  .drawer__hint {
     display: none;
   }
 
+  .drawer .ar-tabs {
+    margin-inline: -14px;
+    padding-inline: 14px;
+    scroll-padding-inline: 14px;
+  }
+
   .drawer__panel {
-    padding: 28px 18px;
+    padding: 24px 16px 28px;
+  }
+
+  .panel__head {
+    gap: 18px;
+    margin-bottom: 32px;
+  }
+
+  .panel__intro {
+    gap: 14px;
   }
 
   .panel__name {
-    font-size: 38px;
+    font-size: 36px;
+  }
+
+  .panel__desc {
+    font-size: 16px;
+  }
+
+  .panel__head > .ar-btn {
+    width: 100%;
+  }
+
+  .panel__empty {
+    gap: 28px;
+    padding: 24px 0 32px;
+  }
+
+  .panel__empty-text {
+    font-size: 17px;
+  }
+}
+
+@media (max-width: 359px) {
+  .fan {
+    zoom: 0.48;
   }
 }
 </style>

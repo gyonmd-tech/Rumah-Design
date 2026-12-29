@@ -363,8 +363,60 @@
     grid-template-columns: 1fr;
   }
 
-  .ar-tabs {
-    padding-left: 12px;
+  /* One sideways-scrolling strip instead of a stack of tabs. */
+  .ar-tabs,
+  .ar-strip {
+    flex-wrap: nowrap;
+    align-items: flex-end;
+    margin-inline: -18px;
+    padding: 6px 18px 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: 18px;
+    scrollbar-width: none;
+  }
+
+  .ar-tabs::-webkit-scrollbar,
+  .ar-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ar-tab {
+    flex: none;
+    min-height: 44px;
+    padding: 0 14px;
+    font-size: 15px;
+    white-space: nowrap;
+    translate: 0 0;
+  }
+
+  .ar-tab:hover {
+    translate: 0 0;
+  }
+
+  .ar-tab[aria-current='page'],
+  .ar-tab[aria-selected='true'] {
+    min-height: 52px;
+    padding: 0 16px;
+    font-size: 16px;
+  }
+
+  /* The peeking sheets would sit on top of the tab strip. */
+  .ar-sheets::before,
+  .ar-sheets::after {
+    display: none;
+  }
+
+  .ar-folder {
+    border-radius: 0 20px 20px 20px;
+  }
+
+  .ar-card {
+    rotate: 0deg;
+  }
+
+  .ar-card__title {
+    font-size: 22px;
   }
 
   .ar-next {
@@ -373,6 +425,10 @@
 
   .ar-next__title {
     font-size: 34px;
+  }
+
+  .ar-next .ar-btn {
+    width: 100%;
   }
 }
 
