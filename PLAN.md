@@ -121,3 +121,10 @@ Lihat docs/PERSONAL_BRAND.md.
 - [ ] Isi aset dan konten: karya UI/UX & Visual, Video & Animasi, Branding; layanan Media & Content dan AI & Digital Solutions; produk; program; berkas CV.
 - [ ] Tautan Linktree (belum ada di pengaturan situs; perlu field baru bila diinginkan).
 - [ ] Uji di Safari/iOS dan perangkat fisik.
+
+## Karya — Lemari arsip — 29 Desember 2026
+
+- [x] Desain canvas "Karya — arah desain baru" (arah C) diterapkan ke Nuxt: `/karya` (lemari + tab map), `/karya/[jenis]` (map per disiplin), `/project/[slug]` (berkas).
+- [x] Tautan lama `/karya?kategori=`, `?jenis=`, `?gaya=`, `?q=` dialihkan 301 ke map yang sesuai; map kosong `noindex` dan tidak masuk sitemap.
+- [x] Tampilan HP: tab map, filter, dan tab isi berkas jadi satu baris yang bisa digeser; kipas map diperkecil; tombol dan tipografi disesuaikan.
+- [ ] Uji di Safari/iOS dan perangkat fisik.

@@ -117,7 +117,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       ...WORK_DISCIPLINES.map((item, index) => ({
         id: `karya:${item.slug}`,
         label: item.label,
-        to: `/karya?kategori=${item.slug}`,
+        to: `/karya/${item.slug}`,
         variant: alternate(index + 1),
         preview: { kind: 'work', discipline: item.slug } as const,
       })),
@@ -229,7 +229,7 @@ export function resolveNavRoute(path: string, query: Record<string, QueryValue> 
 
   if (within(clean, '/karya')) {
     const jenis = first(query.jenis)
-    const discipline = findDiscipline(kategori) ?? disciplineOfCategory(jenis || kategori)
+    const discipline = findDiscipline(clean.split('/')[2]) ?? findDiscipline(kategori) ?? disciplineOfCategory(jenis || kategori)
     return { ...none, group: 'karya', item: discipline ? `karya:${discipline.slug}` : 'karya:semua' }
   }
   if (within(clean, '/project')) return { ...none, group: 'karya' }

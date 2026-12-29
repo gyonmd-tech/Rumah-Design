@@ -3,7 +3,7 @@ import { NAV_GROUPS, projectInDiscipline, findDiscipline, resolveNavPreview, res
 import type { ProjectSummary } from '../types/database.types'
 
 const project = (over: Partial<ProjectSummary>): ProjectSummary => ({
-  id: '1', title: 'Pundi', slug: 'pundi', category: 'web-app', style_tags: [], tech_stack: [], thumbnail_url: '', preview_media_url: null, ...over,
+  id: '1', title: 'Pundi', slug: 'pundi', category: 'web-app', style_tags: [], tech_stack: [], thumbnail_url: '', preview_media_url: null, live_url: 'https://pundi.test', seo_description: null, ...over,
 })
 
 describe('navigation config', () => {
@@ -25,6 +25,8 @@ describe('navigation config', () => {
 describe('resolveNavRoute', () => {
   it('maps karya filters, including legacy categories, to their discipline', () => {
     expect(resolveNavRoute('/karya')).toMatchObject({ group: 'karya', item: 'karya:semua' })
+    expect(resolveNavRoute('/karya/branding').item).toBe('karya:branding')
+    expect(resolveNavRoute('/karya/web-app/', { jenis: 'dashboard' }).item).toBe('karya:web-app')
     expect(resolveNavRoute('/karya', { kategori: 'eksperimen' }).item).toBe('karya:eksperimen')
     expect(resolveNavRoute('/karya', { kategori: 'dashboard' }).item).toBe('karya:web-app')
     expect(resolveNavRoute('/karya', { jenis: 'ai-tool' }).item).toBe('karya:eksperimen')

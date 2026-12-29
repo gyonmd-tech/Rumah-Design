@@ -123,3 +123,10 @@ Menggantikan nav pil putih dan `SiteContactButton`. Sumber data tunggal: `utils/
 - **Interaksi**: hover-intent 100ms (40ms saat berpindah grup), tutup 220ms setelah pointer meninggalkan region, klik/Enter/Space untuk toggle, ArrowDown masuk ke link pertama, Escape mengembalikan fokus ke trigger, klik di luar dan scroll >160px menutup. Setelah navigasi dari menu, fokus pindah ke `<main>` baru atau section anchor.
 - **Mobile (<960px)**: overlay violet fullscreen (`SiteNavMobile`), accordion satu-grup-terbuka (judul berubah grotesk → serif italic), cutout krem pada item aktif, CTA Kolaborasi krem, dan tautan sosial dari pengaturan situs. Modal: fokus terkunci, latar `inert`, scroll terkunci (Lenis berhenti), `100dvh` dan safe-area.
 - **Route**: `/kolaborasi` menggantikan `/contact` (301; `/hubungi` juga 301). `/produk` dan `/program` adalah katalog kosong yang jujur (`noindex` sampai ada isi). `/karya?kategori=` kini menerima disiplin induk (`web-app`, `uiux-visual`, `video-animasi`, `branding`, `eksperimen`); kategori lama pindah ke `?jenis=` dan tautan lama `?kategori=dashboard` tetap berfungsi. `/layanan?kategori=` memfilter layanan; anchor Tentang: `#profil`, `#keahlian`, `#pengalaman`, `#perjalanan`, `#cv`.
+
+## Karya — Lemari arsip — 29 Desember 2026
+
+- **Konsep**: setiap disiplin karya adalah map (folder) berwarna di sebuah lemari; setiap project adalah berkas di dalamnya. Gaya: Instrument Sans + IBM Plex Mono, dasar `#dce3ea`, tinta `#14213d`; elemen grafis klip kertas, stempel bundar "ARSIP KARYA", selotip, stiker titik, label holder berpaku keling.
+- **Warna map**: Web & App `#f2c14e`, UI/UX & Visual `#9ad1d4`, Video & Animasi `#f4a89e`, Branding `#c3c3ff`, Eksperimen `#c5e063` (`utils/karya-archive.ts`).
+- **Route**: `/karya` lemari dengan tab map (ARIA tabs, panah kiri/kanan); `/karya/[jenis]` map lengkap dengan filter jenis, gaya, dan pencarian tersinkron ke URL; `/project/[slug]` berkas dengan kartu data, lampiran, tab isi per `<h2>` studi kasus, dan "Berkas lain di map ini".
+- **Jujur**: map tanpa karya menampilkan slot kosong + ajakan kolaborasi, bukan karya contoh. Gaya lama (`.css` situs) tetap untuk halaman lain.
