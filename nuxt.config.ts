@@ -40,10 +40,12 @@ export default defineNuxtConfig({
       // Hero letters animate the wght axis between 250 and 850.
       { name: 'Inter Tight', provider: 'google', weights: ['250 900'], styles: ['normal', 'italic'] },
       { name: 'Instrument Serif', provider: 'google', weights: [400], styles: ['normal', 'italic'] },
+      // Karya archive (Lemari arsip) pages.
+      { name: 'Instrument Sans', provider: 'google', weights: ['400 700'], styles: ['normal', 'italic'] },
       ...['IBM Plex Sans', 'IBM Plex Mono', 'Clash Display', 'General Sans', 'ARQINO'].map(name => ({ name, provider: 'none' as const })),
     ],
   },
-  css: ['~/assets/css/tailwind.css', '~/assets/css/site.css'],
+  css: ['~/assets/css/tailwind.css', '~/assets/css/site.css', '~/assets/css/archive.css'],
   // React reference files are retained, but only Vue components enter this Nuxt app.
   components: [{ path: '~/components', extensions: ['vue'] }],
   build: {

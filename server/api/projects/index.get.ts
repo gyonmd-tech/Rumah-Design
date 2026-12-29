@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
     try {
       const { data, error } = await client
         .from('projects')
-        .select('id, title, slug, category, style_tags, tech_stack, thumbnail_url, preview_media_url')
+        .select('id, title, slug, category, style_tags, tech_stack, thumbnail_url, preview_media_url, live_url, seo_description')
         .eq('status', 'published')
         .order('created_at', { ascending: false })
         .abortSignal(AbortSignal.timeout(10000))

@@ -24,6 +24,8 @@ export type ProjectSummary = Pick<
   | 'tech_stack'
   | 'thumbnail_url'
   | 'preview_media_url'
+  | 'live_url'
+  | 'seo_description'
 >
 
 /** Public detail payload: plain summary + sanitized HTML instead of raw markdown. */

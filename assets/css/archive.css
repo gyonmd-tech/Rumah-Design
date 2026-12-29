@@ -1,0 +1,386 @@
+/* Lemari arsip — shared look of the Karya pages (/karya, /karya/[jenis], /project/[slug]). */
+.archive {
+  --ar-ground: #dce3ea;
+  --ar-ink: #14213d;
+  --ar-ink-soft: #3b4763;
+  --ar-paper: #fbfcfd;
+  --ar-light: #eef2f6;
+  --ar-cream: #f6efe0;
+  --ar-sticky: #ffe27a;
+  --ar-stamp: #b8323f;
+  --ar-rivet: #8a94a6;
+  --ar-shadow: rgba(20, 33, 61, 0.75);
+  --ar-sans: 'Instrument Sans', system-ui, sans-serif;
+  --ar-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  position: relative;
+  overflow: clip;
+  background: var(--ar-ground);
+  color: var(--ar-ink);
+  font-family: var(--ar-sans);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.archive__wrap {
+  box-sizing: border-box;
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: calc(7.5 * var(--u)) 48px 120px;
+}
+
+.archive a {
+  color: inherit;
+}
+
+.archive :focus-visible {
+  outline: 3px solid var(--ar-ink);
+  outline-offset: 3px;
+}
+
+.ar-mono {
+  font-family: var(--ar-mono);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--ar-light);
+  color: var(--ar-ink);
+  font: 600 17px var(--ar-sans);
+  text-decoration: none;
+  cursor: pointer;
+  transition: translate 0.35s var(--ease-site), box-shadow 0.35s ease, background-color 0.25s ease;
+}
+
+.ar-btn:hover {
+  translate: 0 -2px;
+  box-shadow: 0 12px 20px -14px var(--ar-shadow);
+}
+
+.archive .ar-btn--ink {
+  background: var(--ar-ink);
+  color: var(--ar-light);
+}
+
+.ar-btn--sm {
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 12px;
+  font-size: 16px;
+}
+
+/* Folder tabs: the row of tabs above a folder; the current one stands taller. */
+.ar-tabs {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 0 0 24px;
+}
+
+.ar-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 14px 14px 0 0;
+  background: var(--tab, var(--ar-light));
+  color: var(--ar-ink);
+  font: 600 16px var(--ar-sans);
+  text-decoration: none;
+  translate: 0 8px;
+  cursor: pointer;
+  transition: translate 0.35s var(--ease-site), min-height 0.35s var(--ease-site);
+}
+
+.ar-tab:hover {
+  translate: 0 3px;
+}
+
+.ar-tab--ink {
+  --tab: var(--ar-ink);
+  color: var(--ar-light) !important;
+}
+
+.ar-tab[aria-current='page'],
+.ar-tab[aria-selected='true'] {
+  min-height: 56px;
+  padding: 0 22px;
+  border-radius: 16px 16px 0 0;
+  font-size: 17px;
+  translate: 0 0;
+}
+
+.ar-tab__dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ar-ink);
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.ar-tab[aria-current='page'] .ar-tab__dot,
+.ar-tab[aria-selected='true'] .ar-tab__dot {
+  opacity: 1;
+}
+
+.ar-count {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(20, 33, 61, 0.12);
+  font: 500 13px var(--ar-mono);
+}
+
+.ar-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--dot);
+}
+
+.ar-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 6px;
+  border-radius: 999px;
+  background: var(--ar-light);
+  font: 500 12px var(--ar-mono);
+}
+
+/* The folder itself: a colored panel whose top-left corner meets the tabs. */
+.ar-folder {
+  position: relative;
+  border-radius: 0 28px 28px 28px;
+  background: var(--folder);
+  box-shadow: 0 40px 70px -46px var(--ar-shadow);
+}
+
+.ar-sheets {
+  position: relative;
+}
+
+.ar-sheets::before,
+.ar-sheets::after {
+  content: '';
+  position: absolute;
+  height: 70px;
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.ar-sheets::before {
+  top: -30px;
+  right: 80px;
+  width: min(420px, 40%);
+  background: var(--ar-cream);
+  rotate: 2.5deg;
+}
+
+.ar-sheets::after {
+  top: -18px;
+  right: 130px;
+  width: min(440px, 42%);
+  background: var(--ar-paper);
+  rotate: -1.5deg;
+}
+
+/* Label holder: white card with a thick border and two rivets. */
+.ar-label {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 22px 32px 26px;
+  border: 3px solid var(--ar-ink);
+  border-radius: 16px;
+  background: var(--ar-paper);
+}
+
+.ar-label::before,
+.ar-label::after {
+  content: '';
+  position: absolute;
+  top: 12px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ar-rivet);
+}
+
+.ar-label::before { left: 12px; }
+.ar-label::after { right: 12px; }
+
+.ar-tape {
+  position: absolute;
+  width: 84px;
+  height: 24px;
+  background: var(--tape, rgba(228, 87, 46, 0.55));
+  pointer-events: none;
+}
+
+.ar-live {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border: 2px solid var(--ar-paper);
+  border-radius: 50%;
+  background: rgba(184, 50, 63, 0.9);
+  color: var(--ar-paper);
+  font: 700 11px var(--ar-mono);
+  letter-spacing: 0.06em;
+  rotate: -12deg;
+}
+
+/* Clipped file card used in the cabinet and under "Berkas lain". */
+.ar-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 16px 20px;
+  border-radius: 14px;
+  background: var(--ar-paper);
+  text-decoration: none;
+  rotate: var(--tilt, 0deg);
+  box-shadow: 0 22px 30px -24px var(--ar-shadow);
+  transition: rotate 0.45s var(--ease-site), translate 0.45s var(--ease-site), box-shadow 0.45s ease;
+}
+
+.ar-card:hover {
+  rotate: 0deg;
+  translate: 0 -6px;
+  box-shadow: 0 30px 40px -26px var(--ar-shadow);
+}
+
+.ar-card__clip {
+  position: absolute;
+  top: -20px;
+  right: 30px;
+  rotate: 8deg;
+}
+
+.ar-card__img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 8px;
+  object-fit: cover;
+  object-position: top;
+  background: var(--ar-light);
+}
+
+.ar-card__title {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.ar-card__sub {
+  color: var(--ar-ink-soft);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.ar-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 36px 28px;
+}
+
+.ar-next {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 96px;
+  padding: 36px 40px;
+  border-radius: 0 24px 24px 24px;
+  background: var(--folder);
+  text-decoration: none;
+  box-shadow: 0 30px 50px -40px var(--ar-shadow);
+  transition: translate 0.45s var(--ease-site);
+}
+
+.ar-next:hover {
+  translate: 0 -4px;
+}
+
+.ar-next__tab {
+  position: absolute;
+  top: -40px;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  padding: 0 20px;
+  border-radius: 14px 14px 0 0;
+  background: var(--folder);
+  font: 600 13px var(--ar-mono);
+  letter-spacing: 0.06em;
+}
+
+.ar-next__title {
+  display: block;
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+@media (max-width: 991px) {
+  .ar-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .archive__wrap {
+    padding: calc(6 * var(--u)) 18px 80px;
+  }
+
+  .ar-grid-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .ar-tabs {
+    padding-left: 12px;
+  }
+
+  .ar-next {
+    padding: 28px 24px;
+  }
+
+  .ar-next__title {
+    font-size: 34px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ar-card,
+  .ar-btn,
+  .ar-tab,
+  .ar-next {
+    transition: none;
+  }
+}
